@@ -412,6 +412,10 @@
   .impact .r .k { color: var(--ink-soft); }
   .impact .r .v { font-family:'Fraunces',Georgia,serif; text-align:right; }
   .hero .subrow[hidden] { display:none; }
+  .bill-box { background: var(--surface-2); border-radius: var(--radius-s); padding: 9px 11px; margin-top: 10px; font-size: 12.5px; }
+  .bill-box .r { display:flex; justify-content:space-between; gap:8px; padding: 2px 0; }
+  .bill-box .r .k { color: var(--ink-soft); }
+  .bill-box .r .v { font-family:'Fraunces',Georgia,serif; font-weight:600; }
 </style>
 </head>
 <body>
@@ -701,10 +705,12 @@
           <div class="hint" id="s_balanceHint" hidden></div>
         </div>
         <div id="s_cardWrap" hidden>
+          <div class="field"><label for="s_limit">Credit limit (₹) · optional</label><input type="number" inputmode="decimal" min="0" step="1" id="s_limit" placeholder="Not set"></div>
           <div class="two-col">
-            <div class="field"><label for="s_limit">Credit limit (₹) · optional</label><input type="number" inputmode="decimal" min="0" step="1" id="s_limit" placeholder="Not set"></div>
-            <div class="field"><label for="s_dueDay">Bill due day · optional</label><select id="s_dueDay"></select></div>
+            <div class="field"><label for="s_stmtDay">Statement date · optional</label><select id="s_stmtDay" class="day-sel"></select></div>
+            <div class="field"><label for="s_dueDay">Last day to pay · optional</label><select id="s_dueDay" class="day-sel"></select></div>
           </div>
+          <div class="hint">Spends after the statement date go into the next bill.</div>
         </div>
         <button type="submit" class="btn primary">Save source</button>
         <button type="button" class="btn danger" id="deleteSourceBtn" style="display:none;">Delete source</button>
@@ -725,6 +731,7 @@
         </div>
         <div class="chip-row" role="group" aria-label="Amount to pay" style="margin-top:8px;">
           <button type="button" class="chip" id="pb_full" aria-pressed="true">Full due</button>
+          <button type="button" class="chip" id="pb_total" aria-pressed="false" hidden>Total owed</button>
           <button type="button" class="chip" id="pb_custom" aria-pressed="false">Custom</button>
         </div>
         <div class="field"><label for="pb_from">Pay from</label><select id="pb_from"></select></div>
@@ -1001,14 +1008,63 @@ function totalCardDues(){
   return roundMoney(t);
 }
 function hasCards(){ return state.accounts.some(isCard); }
-/* Next date the bill is due, from the day-of-month saved on the card. */
-function nextDueDate(day){
-  var now = new Date();
-  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  function mk(y, m){ var last = new Date(y, m+1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
-  var d = mk(today.getFullYear(), today.getMonth());
-  if (d < today) d = mk(today.getFullYear(), today.getMonth()+1);
-  return { date: d, days: Math.round((d - today) / 86400000) };
+/* ---- billing cycle helpers ---- */
+function todayDate(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function dayInMonth(y, m, day){ var last = new Date(y, m+1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
+function daysUntil(d){ return Math.round((d - todayDate()) / 86400000); }
+function shortDate(d){ return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3); }
+/* Most recent statement date on or before today (the 15th itself belongs to that day's bill). */
+function lastStatementDate(day){
+  var t = todayDate();
+  var d = dayInMonth(t.getFullYear(), t.getMonth(), day);
+  if (d > t) d = dayInMonth(t.getFullYear(), t.getMonth()-1, day);
+  return d;
+}
+/* First date with this day-of-month strictly after `after`. */
+function nextDayAfter(after, day){
+  var d = dayInMonth(after.getFullYear(), after.getMonth(), day);
+  if (d <= after) d = dayInMonth(after.getFullYear(), after.getMonth()+1, day);
+  return d;
+}
+/* For a card with a statement date: what's billed (to pay now) vs unbilled (next cycle).
+   Payments and refunds after the statement come off the billed amount first. */
+function cardBill(acc){
+  if (!isCard(acc) || !acc.statementDay) return null;
+  var stmt = lastStatementDate(Number(acc.statementDay));
+  var sIso = isoOf(stmt);
+  var bal = Number(acc.openingBalance) || 0, credits = 0;
+  state.transactions.forEach(function(t){
+    var amt = Number(t.amount) || 0, delta = 0;
+    if (t.type==='income' && t.destinationAccountId===acc.id) delta = amt;
+    else if (t.type==='expense' && t.sourceAccountId===acc.id) delta = -amt;
+    else if (t.type==='transfer'){
+      if (t.sourceAccountId===acc.id) delta -= amt;
+      if (t.destinationAccountId===acc.id) delta += amt;
+    }
+    if (!delta) return;
+    if (t.date <= sIso) bal += delta;
+    else if (delta > 0) credits += delta;
+  });
+  var total = cardDue(acc);
+  var billed = roundMoney(Math.max(0, Math.min(total, -bal - credits)));
+  return {
+    stmt: stmt, billed: billed, unbilled: roundMoney(Math.max(0, total - billed)), total: total,
+    dueDate: acc.dueDay ? nextDayAfter(stmt, Number(acc.dueDay)) : null,
+    nextStmt: nextDayAfter(stmt, Number(acc.statementDay))
+  };
+}
+/* Reminder chip for a card that has something to pay. Returns '' when there's nothing to say. */
+function cardReminder(acc, bill){
+  function rel(n){ return n===0 ? 'today' : (n===1 ? 'tomorrow' : n+' days'); }
+  var dueDate;
+  if (bill) dueDate = bill.dueDate;
+  else { var y = todayDate(); y.setDate(y.getDate()-1); dueDate = acc.dueDay ? nextDayAfter(y, Number(acc.dueDay)) : null; }
+  if (dueDate && daysUntil(dueDate) < 0) return '<span class="due-chip late">⚠ Overdue since '+shortDate(dueDate)+'</span>';
+  if (dueDate){
+    var m = daysUntil(dueDate);
+    return '<span class="due-chip'+(m<=3?' late':'')+'">⏰ Pay by '+shortDate(dueDate)+' · '+rel(m)+'</span>';
+  }
+  return '';
 }
 function acctOptionLabel(a){ return isCard(a) ? '💳 '+a.name : a.name; }
 
@@ -1899,14 +1955,17 @@ function renderCards(){
     } else {
       html += '<div class="cc-meta"><span>'+(due < 0 ? 'Overpaid, nothing due' : (due > 0 ? 'Unpaid card spends' : 'All paid'))+'</span><span>No limit set</span></div>';
     }
+    var bill = cardBill(acc);
+    if (bill && due > 0){
+      html += '<div class="bill-box">'+
+        '<div class="r"><span class="k">Bill · '+shortDate(bill.stmt)+' statement</span>'+
+          (bill.billed > 0 ? '<span class="v due-txt">'+moneySmart(bill.billed)+'</span>' : '<span class="v cr-txt">Paid ✓</span>')+'</div>'+
+        (bill.billed > 0 && bill.dueDate ? '<div class="r"><span class="k">Last day to pay</span><span>'+shortDate(bill.dueDate)+'</span></div>' : '')+
+        '<div class="r"><span class="k">Unbilled · next bill '+shortDate(bill.nextStmt)+'</span><span class="v">'+moneySmart(bill.unbilled)+'</span></div>'+
+      '</div>';
+    }
     if (due > 0){
-      var chip = '';
-      if (acc.dueDay){
-        var nd = nextDueDate(Number(acc.dueDay));
-        var when = nd.date.getDate()+' '+MONTHS[nd.date.getMonth()].slice(0,3);
-        var rel = nd.days===0 ? 'today' : (nd.days===1 ? 'tomorrow' : nd.days+' days');
-        chip = '<span class="due-chip'+(nd.days<=3?' late':'')+'">⏰ Pay by '+when+' · '+rel+'</span>';
-      }
+      var chip = (!bill || bill.billed > 0) ? cardReminder(acc, bill) : '';
       html += '<div class="cc-foot">'+chip+'<button type="button" class="pay-btn" data-act="pay" aria-label="Pay '+esc(acc.name)+' bill">Pay bill</button></div>';
     }
     var box = document.createElement('div'); box.className='cc-card';
@@ -1918,15 +1977,24 @@ function renderCards(){
   });
 }
 
-var payCardId = null;
+var payCardId = null, payBill = null;
 function openPayBill(cardId){
   var card = accountById(cardId); if (!card) return;
   payCardId = cardId;
   var due = cardDue(card);
+  var bill = cardBill(card);
+  payBill = bill;
   document.getElementById('payBillTitle').textContent = 'Pay '+card.name+' bill';
-  var sub = 'Outstanding: '+moneySmart(Math.max(0,due));
-  if (card.dueDay && due > 0){ var nd = nextDueDate(Number(card.dueDay)); sub += ' · due '+nd.date.getDate()+' '+MONTHS[nd.date.getMonth()].slice(0,3); }
+  var sub;
+  if (bill){
+    sub = 'Bill: '+moneySmart(bill.billed)+(bill.dueDate && bill.billed>0 ? ' · last day '+shortDate(bill.dueDate) : '')+' · total owed '+moneySmart(Math.max(0,due));
+  } else {
+    sub = 'Outstanding: '+moneySmart(Math.max(0,due));
+    if (card.dueDay && due > 0){ var t0 = todayDate(); t0.setDate(t0.getDate()-1); sub += ' · pay by '+shortDate(nextDayAfter(t0, Number(card.dueDay))); }
+  }
   document.getElementById('payBillSub').textContent = sub;
+  document.getElementById('pb_full').textContent = bill ? 'Bill amount' : 'Full due';
+  document.getElementById('pb_total').hidden = !(bill && bill.unbilled > 0);
   var fromSel = document.getElementById('pb_from'); fromSel.innerHTML='';
   var banks = state.accounts.filter(function(a){ return !isCard(a); });
   banks.forEach(function(a){
@@ -1935,28 +2003,31 @@ function openPayBill(cardId){
   /* default to the source with the most money */
   var best = banks.slice().sort(function(a,b){ return computeAccountBalance(b)-computeAccountBalance(a); })[0];
   if (best) fromSel.value = best.id;
-  document.getElementById('pb_amount').value = due > 0 ? roundMoney(due) : '';
+  var startAmt = bill ? (bill.billed > 0 ? bill.billed : due) : due;
+  document.getElementById('pb_amount').value = startAmt > 0 ? roundMoney(startAmt) : '';
   document.getElementById('pb_date').value = todayISO();
   document.getElementById('pb_error').textContent = '';
-  setPayChip(true);
   updatePayImpact();
   openOv('ovPayBill');
 }
-function setPayChip(full){
-  var f = document.getElementById('pb_full'), c = document.getElementById('pb_custom');
-  f.classList.toggle('active', full); f.setAttribute('aria-pressed', full?'true':'false');
-  c.classList.toggle('active', !full); c.setAttribute('aria-pressed', !full?'true':'false');
+function setPayChip(which){
+  [['pb_full','full'],['pb_total','total'],['pb_custom','custom']].forEach(function(x){
+    var el = document.getElementById(x[0]), on = x[1]===which;
+    el.classList.toggle('active', on); el.setAttribute('aria-pressed', on?'true':'false');
+  });
 }
 function updatePayImpact(){
   var card = accountById(payCardId); if (!card) return;
   var amt = roundMoney(parseFloat(document.getElementById('pb_amount').value) || 0);
   var from = accountById(document.getElementById('pb_from').value);
   var due = cardDue(card);
-  setPayChip(amt > 0 && amt === roundMoney(due));
+  var fullAmt = roundMoney(payBill ? payBill.billed : due);
+  setPayChip(amt > 0 && amt === fullAmt ? 'full' : (payBill && amt > 0 && amt === roundMoney(due) ? 'total' : 'custom'));
   function dueTxt(d){ return d > 0 ? 'Due '+money(d) : (d < 0 ? 'Credit '+money(-d) : money(0)); }
   var rows = '';
   if (from){ var fb = computeAccountBalance(from); rows += '<div class="r"><span class="k">'+esc(from.name)+'</span><span class="v">'+signedMoney(fb)+' → '+signedMoney(fb-amt)+'</span></div>'; }
-  rows += '<div class="r"><span class="k">'+esc(card.name)+'</span><span class="v">'+dueTxt(due)+' → '+dueTxt(roundMoney(due-amt))+'</span></div>';
+  if (payBill) rows += '<div class="r"><span class="k">This bill</span><span class="v">'+moneySmart(payBill.billed)+' → '+(payBill.billed-amt > 0 ? moneySmart(roundMoney(payBill.billed-amt)) : 'Paid ✓')+'</span></div>';
+  rows += '<div class="r"><span class="k">'+esc(card.name)+(payBill?' total':'')+'</span><span class="v">'+dueTxt(due)+' → '+dueTxt(roundMoney(due-amt))+'</span></div>';
   var tb = totalNetWorth();
   rows += '<div class="r"><span class="k">Total balance</span><span class="v">'+signedMoney(tb)+' → '+signedMoney(tb-amt)+'</span></div>';
   document.getElementById('pb_impact').innerHTML = rows;
@@ -1966,12 +2037,18 @@ document.getElementById('pb_amount').addEventListener('input', function(){ docum
 document.getElementById('pb_from').addEventListener('change', updatePayImpact);
 document.getElementById('pb_full').addEventListener('click', function(){
   var card = accountById(payCardId); if (!card) return;
+  var amt = payBill ? payBill.billed : cardDue(card);
+  document.getElementById('pb_amount').value = Math.max(0, roundMoney(amt)) || '';
+  updatePayImpact();
+});
+document.getElementById('pb_total').addEventListener('click', function(){
+  var card = accountById(payCardId); if (!card) return;
   document.getElementById('pb_amount').value = Math.max(0, roundMoney(cardDue(card))) || '';
   updatePayImpact();
 });
 document.getElementById('pb_custom').addEventListener('click', function(){
   var inp = document.getElementById('pb_amount');
-  inp.value = ''; updatePayImpact(); setPayChip(false); inp.focus();
+  inp.value = ''; updatePayImpact(); setPayChip('custom'); inp.focus();
 });
 document.getElementById('payBillForm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -2135,12 +2212,13 @@ document.getElementById('cropSaveBtn').addEventListener('click', function(){
 
 var editingSourceId = null;
 (function(){
-  var sel = document.getElementById('s_dueDay');
-  sel.innerHTML = '<option value="">Not set</option>';
-  for (var d=1; d<=31; d++){
-    var sfx = (d%10===1&&d!==11)?'st':(d%10===2&&d!==12)?'nd':(d%10===3&&d!==13)?'rd':'th';
-    var o=document.createElement('option'); o.value=d; o.textContent=d+sfx+' of the month'; sel.appendChild(o);
-  }
+  document.querySelectorAll('.day-sel').forEach(function(sel){
+    sel.innerHTML = '<option value="">Not set</option>';
+    for (var d=1; d<=31; d++){
+      var sfx = (d%10===1&&d!==11)?'st':(d%10===2&&d!==12)?'nd':(d%10===3&&d!==13)?'rd':'th';
+      var o=document.createElement('option'); o.value=d; o.textContent=d+sfx+' of the month'; sel.appendChild(o);
+    }
+  });
 })();
 function openSourceForm(type, existing){
   editingSourceId = existing ? existing.id : null;
@@ -2157,6 +2235,7 @@ function openSourceForm(type, existing){
   document.getElementById('s_balance').value = existing ? (isCardT ? roundMoney(-bal) : bal) : (isCardT ? 0 : '');
   document.getElementById('s_limit').value = (existing && existing.limit) ? existing.limit : '';
   document.getElementById('s_dueDay').value = (existing && existing.dueDay) ? String(existing.dueDay) : '';
+  document.getElementById('s_stmtDay').value = (existing && existing.statementDay) ? String(existing.statementDay) : '';
   var isCash = type==='cash';
   document.getElementById('s_nameWrap').style.display = isCash ? 'none' : '';
   document.getElementById('s_name').required = !isCash;
@@ -2193,6 +2272,9 @@ document.getElementById('sourceForm').addEventListener('submit', function(e){
     payload.limit = lim > 0 ? roundMoney(lim) : null;
     var dd = parseInt(document.getElementById('s_dueDay').value, 10);
     payload.dueDay = dd >= 1 && dd <= 31 ? dd : null;
+    var sd = parseInt(document.getElementById('s_stmtDay').value, 10);
+    payload.statementDay = sd >= 1 && sd <= 31 ? sd : null;
+    delete payload.payDay;
   }
   if (editingSourceId){
     var idx = state.accounts.findIndex(function(a){ return a.id===editingSourceId; });
