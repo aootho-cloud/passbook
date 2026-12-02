@@ -212,6 +212,7 @@
   .af-clear { border:none; background:none; color: var(--ink-soft); font-size:12px; text-decoration:underline; cursor:pointer; padding:5px 4px; }
   .cat-bar-row { width:100%; border:none; background:none; color:inherit; font:inherit; text-align:left; border-radius:8px; }
   .cat-bar-row:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .fb-badge[hidden], [hidden] { display:none !important; }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
   .empty-state { text-align:center; padding: 46px 20px; color: var(--ink-soft); }
@@ -380,6 +381,37 @@
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
   ::-webkit-scrollbar { width: 6px; height:6px; }
+
+  /* ---- credit cards ---- */
+  .bal-break { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .bal-break .r { display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:13px; }
+  .bal-break .r .k { color: var(--ink-soft); }
+  .bal-break .r.after { border-top:1px dashed var(--line); margin-top:5px; padding-top:9px; }
+  .bal-break .r .v { font-family:'Fraunces',Georgia,serif; font-weight:600; }
+  .due-txt { color: var(--danger); font-weight:600; }
+  .cr-txt { color: var(--accent); font-weight:600; }
+  .cc-card { padding: 14px; border-bottom: 1px solid var(--line); }
+  .cc-card:last-child { border-bottom: none; }
+  .cc-top { display:flex; align-items:center; gap:11px; width:100%; background:none; border:none; padding:0; text-align:left; cursor:pointer; font:inherit; color:inherit; border-radius:8px; }
+  .cc-top .nm { flex:1; min-width:0; }
+  .cc-top .nm .name { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cc-top .nm .sub { font-size:11.5px; color: var(--ink-soft); }
+  .cc-amt { font-family:'Fraunces',Georgia,serif; font-size:14.5px; text-align:right; flex-shrink:0; }
+  .cc-amt small { display:block; font-family:'Inter',sans-serif; font-size:10.5px; font-weight:500; }
+  .cc-amt.zero { color: var(--ink-soft); font-weight:600; }
+  .util { height:6px; border-radius:3px; background: var(--surface-2); margin:12px 0 5px; overflow:hidden; }
+  .util span { display:block; height:100%; border-radius:3px; background: var(--danger); }
+  .cc-meta { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color: var(--ink-soft); margin-top:8px; }
+  .util + .cc-meta { margin-top:0; }
+  .cc-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:11px; }
+  .due-chip { font-size:11.5px; font-weight:600; color: var(--warn); background: var(--warn-soft); padding:5px 10px; border-radius:999px; }
+  .due-chip.late { color: var(--danger); }
+  .pay-btn { border:none; background: var(--accent); color: var(--accent-ink); font-size:12.5px; font-weight:600; padding:9px 15px; border-radius:999px; cursor:pointer; min-height:36px; margin-left:auto; }
+  .impact { background: var(--surface-2); border-radius: var(--radius-m); padding:12px 13px; margin-top:16px; font-size:12.5px; }
+  .impact .r { display:flex; justify-content:space-between; gap:8px; padding:3px 0; }
+  .impact .r .k { color: var(--ink-soft); }
+  .impact .r .v { font-family:'Fraunces',Georgia,serif; text-align:right; }
+  .hero .subrow[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -407,9 +439,15 @@
         <div class="cal-title" id="txnMonthTitle">September 2026</div>
         <button class="icon-btn cal-nav" id="txnMonthNext" aria-label="Next month">›</button>
       </div>
-      <div class="card" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:13px; color:var(--ink-soft);">Total balance</span>
-        <span class="amount" id="txnTotalBalance" style="font-size:17px; font-weight:600;">₹0</span>
+      <div class="card" style="margin-top:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; color:var(--ink-soft);">Total balance</span>
+          <span class="amount" id="txnTotalBalance" style="font-size:17px; font-weight:600;">₹0</span>
+        </div>
+        <div class="bal-break" id="txnCardDuesWrap" hidden>
+          <div class="r"><span class="k">💳 Card dues</span><span class="v" id="txnCardDues">₹0</span></div>
+          <div class="r after"><span class="k">After paying dues</span><span class="v" id="txnAfterDues">₹0</span></div>
+        </div>
       </div>
       <div class="stat-grid" style="margin-top:10px;">
         <div class="stat income"><div class="k">↓ Income</div><div class="v amount" id="txnMonthIncome">₹0</div></div>
@@ -439,6 +477,10 @@
       <div class="hero">
         <div class="label">Total balance</div>
         <div class="balance amount" id="homeTotalBalance">₹0</div>
+        <div class="subrow" id="homeCardDuesRow" hidden>
+          <div class="item"><div class="k">Card dues</div><div class="v amount" id="homeCardDues">₹0</div></div>
+          <div class="item"><div class="k">After paying dues</div><div class="v amount" id="homeAfterDues">₹0</div></div>
+        </div>
       </div>
       <div class="chip-row" id="anPeriodChips" style="margin-top:16px;">
         <button class="chip" data-p="daily">Daily</button>
@@ -504,6 +546,11 @@
         <h3>Sources</h3>
         <div class="card" id="profSources"></div>
         <button class="add-row" id="addSourceBtn"><span>➕</span> Add source</button>
+      </div>
+      <div class="prof-section">
+        <h3>Credit cards</h3>
+        <div class="card" id="profCards" style="padding:0;"></div>
+        <button class="add-row" id="addCardBtn"><span>➕</span> Add credit card</button>
       </div>
       <div class="prof-section">
         <h3>Categories</h3>
@@ -650,10 +697,41 @@
       <form id="sourceForm">
         <div class="field" id="s_nameWrap"><label for="s_name">Name</label><input type="text" id="s_name" placeholder="e.g. Federal Bank" required></div>
         <div class="field" id="s_balanceWrap">
-          <label for="s_balance" id="s_balanceLabel">Current balance (₹)</label><input type="number" step="0.01" id="s_balance" placeholder="0.00">
+          <label for="s_balance" id="s_balanceLabel">Current balance (₹)</label><input type="number" step="0.01" id="s_balance" placeholder="0.00" aria-describedby="s_balanceHint">
+          <div class="hint" id="s_balanceHint" hidden></div>
+        </div>
+        <div id="s_cardWrap" hidden>
+          <div class="two-col">
+            <div class="field"><label for="s_limit">Credit limit (₹) · optional</label><input type="number" inputmode="decimal" min="0" step="1" id="s_limit" placeholder="Not set"></div>
+            <div class="field"><label for="s_dueDay">Bill due day · optional</label><select id="s_dueDay"></select></div>
+          </div>
         </div>
         <button type="submit" class="btn primary">Save source</button>
         <button type="button" class="btn danger" id="deleteSourceBtn" style="display:none;">Delete source</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PAY CARD BILL -->
+  <div class="overlay" id="ovPayBill">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="payBillTitle">
+      <div class="grabber"></div>
+      <h3 id="payBillTitle">Pay card bill</h3>
+      <p id="payBillSub" style="font-size:12.5px; color:var(--ink-soft);"></p>
+      <form id="payBillForm" novalidate>
+        <div class="field">
+          <label for="pb_amount">Amount (₹)</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0.01" id="pb_amount" class="amount-input" placeholder="0.00" aria-describedby="pb_error">
+        </div>
+        <div class="chip-row" role="group" aria-label="Amount to pay" style="margin-top:8px;">
+          <button type="button" class="chip" id="pb_full" aria-pressed="true">Full due</button>
+          <button type="button" class="chip" id="pb_custom" aria-pressed="false">Custom</button>
+        </div>
+        <div class="field"><label for="pb_from">Pay from</label><select id="pb_from"></select></div>
+        <div class="field"><label for="pb_date">Date</label><input type="date" id="pb_date"></div>
+        <div class="impact" id="pb_impact" aria-live="polite"></div>
+        <p id="pb_error" role="alert" style="color:var(--danger); font-size:12.5px; margin-top:8px;"></p>
+        <button type="submit" class="btn primary" id="pb_submit" style="margin-top:10px;">Pay</button>
       </form>
     </div>
   </div>
@@ -886,6 +964,7 @@ function saveState(){
 var fmt = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0});
 var fmtDec = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:2});
 function money(n, dec){ n = Number(n)||0; return (dec ? fmtDec : fmt).format(Math.abs(n)).replace('₹','₹'); }
+function moneySmart(n){ return money(n, Math.round(Math.abs(Number(n)||0)*100)%100 !== 0); }
 function roundMoney(n){ return Math.round((Number(n)||0)*100)/100; }
 function signedMoney(n){ n = Number(n)||0; return (n<0?'-':'') + money(n); }
 
@@ -907,11 +986,31 @@ function computeAccountBalance(acc){
   });
   return bal;
 }
+function isCard(a){ return !!a && a.type==='credit_card'; }
+/* Total balance = money you actually have (cash + banks). Credit cards are kept out. */
 function totalNetWorth(){
   var total = 0;
-  state.accounts.forEach(function(a){ total += computeAccountBalance(a); });
+  state.accounts.forEach(function(a){ if (!isCard(a)) total += computeAccountBalance(a); });
   return total;
 }
+/* Amount owed on a card: positive = due, negative = card is in credit. */
+function cardDue(a){ return roundMoney(-computeAccountBalance(a)); }
+function totalCardDues(){
+  var t = 0;
+  state.accounts.forEach(function(a){ if (isCard(a)){ var d = cardDue(a); if (d > 0) t += d; } });
+  return roundMoney(t);
+}
+function hasCards(){ return state.accounts.some(isCard); }
+/* Next date the bill is due, from the day-of-month saved on the card. */
+function nextDueDate(day){
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  function mk(y, m){ var last = new Date(y, m+1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
+  var d = mk(today.getFullYear(), today.getMonth());
+  if (d < today) d = mk(today.getFullYear(), today.getMonth()+1);
+  return { date: d, days: Math.round((d - today) / 86400000) };
+}
+function acctOptionLabel(a){ return isCard(a) ? '💳 '+a.name : a.name; }
 
 /* ---------------- category lookup ---------------- */
 function findCat(id, isIncome){
@@ -1054,6 +1153,7 @@ document.querySelectorAll('.overlay').forEach(function(ov){
 
 function acctIcon(acc){
   if (acc.type==='cash') return '💵';
+  if (acc.type==='credit_card') return '💳';
   return '🏦';
 }
 
@@ -1072,7 +1172,8 @@ function txnRowEl(t, showDate){
     icon=c2.icon; title=c2.name; sub=(accountById(t.destinationAccountId)||{}).name||'—';
     amtClass='pos'; amtText='+'+money(t.amount);
   } else if (t.type==='transfer'){
-    icon='⇄'; title='Transfer';
+    var toAcc = accountById(t.destinationAccountId);
+    icon = isCard(toAcc) ? '💳' : '⇄'; title = isCard(toAcc) ? 'Card payment' : 'Transfer';
     sub=(accountById(t.sourceAccountId)||{}).name+' → '+(accountById(t.destinationAccountId)||{}).name;
     amtText=money(t.amount);
   }
@@ -1172,7 +1273,7 @@ function fillFilterSheet(){
 
   var accSel = document.getElementById('tf_account');
   accSel.innerHTML = '<option value="all">All accounts</option>';
-  state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=a.name; accSel.appendChild(o); });
+  state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=acctOptionLabel(a); accSel.appendChild(o); });
   accSel.value = txnAdv.account; if (accSel.value!==txnAdv.account) accSel.value='all';
 
   document.getElementById('tf_period').value = txnAdv.period;
@@ -1311,7 +1412,7 @@ function txnMatchesFilters(t, range, ignoreType){
     var hay = [t.note].filter(Boolean).join(' ').toLowerCase();
     var c = t.type==='expense'?findCat(t.categoryId,false):(t.type==='income'?findCat(t.categoryId,true):null);
     if (c) hay += ' '+c.name.toLowerCase();
-    if (t.type==='transfer') hay += ' transfer';
+    if (t.type==='transfer'){ hay += ' transfer'; if (isCard(accountById(t.destinationAccountId))) hay += ' card payment'; }
     if (hay.indexOf(txnSearchQ)===-1) return false;
   }
   return true;
@@ -1321,6 +1422,7 @@ function renderTransactions(){
   var range = txnActiveRange();
   document.getElementById('txnMonthTitle').textContent = range.label;
   document.getElementById('txnTotalBalance').textContent = signedMoney(totalNetWorth());
+  renderCardDuesSummary('txnCardDuesWrap', 'txnCardDues', 'txnAfterDues');
 
   /* Income/expense cards reflect the active filters (except the type chip). */
   var sumIncome=0, sumExpense=0;
@@ -1371,6 +1473,16 @@ function renderTransactions(){
     wrap.appendChild(dayWrap);
   });
 }
+function renderCardDuesSummary(wrapId, duesId, afterId){
+  var wrap = document.getElementById(wrapId);
+  if (!hasCards()){ wrap.hidden = true; return; }
+  wrap.hidden = false;
+  var dues = totalCardDues();
+  var dEl = document.getElementById(duesId);
+  dEl.textContent = dues > 0 ? 'Due ' + money(dues) : money(0);
+  dEl.classList.toggle('due-txt', dues > 0);
+  document.getElementById(afterId).textContent = signedMoney(totalNetWorth() - dues);
+}
 function formatDateLong(iso){
   var d = new Date(iso+'T00:00:00');
   return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear();
@@ -1408,7 +1520,7 @@ function openTxnForm(type, existing){
     accWrap.style.display=''; catWrap.style.display=''; transferWrap.style.display='none';
     accLabel.textContent = type==='expense' ? 'Pay from' : 'Deposit to';
     accSel.innerHTML='';
-    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=a.name; accSel.appendChild(o); });
+    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=acctOptionLabel(a); accSel.appendChild(o); });
     if (existing) accSel.value = type==='expense'?existing.sourceAccountId:existing.destinationAccountId;
 
     var selectedCat = existing ? existing.categoryId : null;
@@ -1420,8 +1532,8 @@ function openTxnForm(type, existing){
     transferWrap.style.display='';
     var fromSel = document.getElementById('f_fromAcct'), toSel = document.getElementById('f_toAcct');
     fromSel.innerHTML=''; toSel.innerHTML='';
-    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=a.name; fromSel.appendChild(o); });
-    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=a.name; toSel.appendChild(o); });
+    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=acctOptionLabel(a); fromSel.appendChild(o); });
+    state.accounts.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=acctOptionLabel(a); toSel.appendChild(o); });
     if (existing){ fromSel.value=existing.sourceAccountId; toSel.value=existing.destinationAccountId; }
   }
   openOv('ovForm');
@@ -1543,7 +1655,7 @@ function openDetail(id){
   detailTxnId = id;
   var rows = [];
   var typeLabels = {expense:'Expense', income:'Income', transfer:'Transfer'};
-  document.getElementById('detailTitle').textContent = typeLabels[t.type];
+  document.getElementById('detailTitle').textContent = (t.type==='transfer' && isCard(accountById(t.destinationAccountId))) ? 'Card payment' : typeLabels[t.type];
   rows.push(['Amount', signedMoney(t.type==='expense'?-t.amount:t.amount)]);
   if (t.type==='expense') rows.push(['Category', findCat(t.categoryId,false).name]);
   if (t.type==='income') rows.push(['Category', findCat(t.categoryId,true).name]);
@@ -1599,6 +1711,8 @@ document.getElementById('anPeriodChips').addEventListener('click', function(e){
 var COLORS = ['#24594A','#96731F','#9A4221','#5C7A8A','#7A5C8A','#8A6A5C','#4A7A5C','#B0342A','#3A5A7A','#7A7A3A'];
 function renderAnalytics(){
   document.getElementById('homeTotalBalance').textContent = signedMoney(totalNetWorth());
+  renderCardDuesSummary('homeCardDuesRow', 'homeCardDues', 'homeAfterDues');
+  document.getElementById('homeCardDues').classList.remove('due-txt'); // white text on the green hero
 
   var totals = periodTotals(anPeriod);
   document.getElementById('anIncome').textContent = money(totals.income);
@@ -1724,10 +1838,11 @@ function renderProfile(){
   document.getElementById('logoutRow').style.display = (firebaseReady && currentUser) ? '' : 'none';
 
   var wrap = document.getElementById('profSources'); wrap.innerHTML='';
-  if (!state.accounts.length){
+  var sources = state.accounts.filter(function(a){ return !isCard(a); });
+  if (!sources.length){
     wrap.innerHTML = '<div class="empty-state" style="padding:18px 6px;"><div class="s">No sources yet.</div></div>';
   } else {
-    state.accounts.forEach(function(acc){
+    sources.forEach(function(acc){
       var val = computeAccountBalance(acc);
       var row = document.createElement('div'); row.className='acct-row';
       var isBank = acc.type==='bank';
@@ -1747,11 +1862,134 @@ function renderProfile(){
       wrap.appendChild(row);
     });
   }
+  renderCards();
   document.getElementById('currentCurrency').textContent = 'INR ₹';
   var themeMap = {system:'System', light:'Light', dark:'Dark'};
   document.getElementById('currentTheme').textContent = themeMap[state.settings.theme||'system'];
 }
 document.getElementById('addSourceBtn').addEventListener('click', function(){ openSourceForm('bank'); });
+document.getElementById('addCardBtn').addEventListener('click', function(){ openSourceForm('credit_card'); });
+
+/* ---------------- credit cards ---------------- */
+function renderCards(){
+  var wrap = document.getElementById('profCards'); wrap.innerHTML='';
+  var cards = state.accounts.filter(isCard);
+  if (!cards.length){
+    wrap.innerHTML = '<div class="empty-state" style="padding:18px 6px;"><div class="s">No credit cards yet. Spends on a card don\'t change your total balance until you pay the bill.</div></div>';
+    return;
+  }
+  cards.forEach(function(acc){
+    var due = cardDue(acc);
+    var limit = Number(acc.limit) || 0;
+    var amtHtml, amtCls;
+    if (due > 0){ amtHtml = '−'+money(due)+'<small>Due</small>'; amtCls = 'due-txt'; }
+    else if (due < 0){ amtHtml = '+'+money(-due)+'<small>Credit</small>'; amtCls = 'cr-txt'; }
+    else { amtHtml = money(0)+'<small>Nothing due</small>'; amtCls = 'zero'; }
+
+    var html = '<button type="button" class="cc-top" data-act="edit" aria-label="Edit '+esc(acc.name)+'">'+
+      '<span class="acct-ic cc" aria-hidden="true">💳</span>'+
+      '<span class="nm"><span class="name" style="display:block;">'+esc(acc.name)+'</span><span class="sub" style="display:block;">Credit card</span></span>'+
+      '<span class="cc-amt '+amtCls+'">'+amtHtml+'</span></button>';
+    if (limit > 0){
+      var used = Math.max(0, due);
+      var pct = Math.min(100, Math.round(used/limit*100));
+      html += '<div class="util" aria-hidden="true"><span style="width:'+pct+'%;"></span></div>';
+      var availTxt = used > limit ? '<span class="due-txt">Over limit by '+money(used-limit)+'</span>' : '<span>'+money(limit-used)+' available</span>';
+      html += '<div class="cc-meta">'+availTxt+'<span>Limit '+money(limit)+'</span></div>';
+    } else {
+      html += '<div class="cc-meta"><span>'+(due < 0 ? 'Overpaid, nothing due' : (due > 0 ? 'Unpaid card spends' : 'All paid'))+'</span><span>No limit set</span></div>';
+    }
+    if (due > 0){
+      var chip = '';
+      if (acc.dueDay){
+        var nd = nextDueDate(Number(acc.dueDay));
+        var when = nd.date.getDate()+' '+MONTHS[nd.date.getMonth()].slice(0,3);
+        var rel = nd.days===0 ? 'today' : (nd.days===1 ? 'tomorrow' : nd.days+' days');
+        chip = '<span class="due-chip'+(nd.days<=3?' late':'')+'">⏰ Pay by '+when+' · '+rel+'</span>';
+      }
+      html += '<div class="cc-foot">'+chip+'<button type="button" class="pay-btn" data-act="pay" aria-label="Pay '+esc(acc.name)+' bill">Pay bill</button></div>';
+    }
+    var box = document.createElement('div'); box.className='cc-card';
+    box.innerHTML = html;
+    box.querySelector('[data-act="edit"]').addEventListener('click', function(){ openSourceForm('credit_card', acc); });
+    var pay = box.querySelector('[data-act="pay"]');
+    if (pay) pay.addEventListener('click', function(){ openPayBill(acc.id); });
+    wrap.appendChild(box);
+  });
+}
+
+var payCardId = null;
+function openPayBill(cardId){
+  var card = accountById(cardId); if (!card) return;
+  payCardId = cardId;
+  var due = cardDue(card);
+  document.getElementById('payBillTitle').textContent = 'Pay '+card.name+' bill';
+  var sub = 'Outstanding: '+moneySmart(Math.max(0,due));
+  if (card.dueDay && due > 0){ var nd = nextDueDate(Number(card.dueDay)); sub += ' · due '+nd.date.getDate()+' '+MONTHS[nd.date.getMonth()].slice(0,3); }
+  document.getElementById('payBillSub').textContent = sub;
+  var fromSel = document.getElementById('pb_from'); fromSel.innerHTML='';
+  var banks = state.accounts.filter(function(a){ return !isCard(a); });
+  banks.forEach(function(a){
+    var o=document.createElement('option'); o.value=a.id; o.textContent=acctIcon(a)+' '+a.name+' — '+signedMoney(computeAccountBalance(a)); fromSel.appendChild(o);
+  });
+  /* default to the source with the most money */
+  var best = banks.slice().sort(function(a,b){ return computeAccountBalance(b)-computeAccountBalance(a); })[0];
+  if (best) fromSel.value = best.id;
+  document.getElementById('pb_amount').value = due > 0 ? roundMoney(due) : '';
+  document.getElementById('pb_date').value = todayISO();
+  document.getElementById('pb_error').textContent = '';
+  setPayChip(true);
+  updatePayImpact();
+  openOv('ovPayBill');
+}
+function setPayChip(full){
+  var f = document.getElementById('pb_full'), c = document.getElementById('pb_custom');
+  f.classList.toggle('active', full); f.setAttribute('aria-pressed', full?'true':'false');
+  c.classList.toggle('active', !full); c.setAttribute('aria-pressed', !full?'true':'false');
+}
+function updatePayImpact(){
+  var card = accountById(payCardId); if (!card) return;
+  var amt = roundMoney(parseFloat(document.getElementById('pb_amount').value) || 0);
+  var from = accountById(document.getElementById('pb_from').value);
+  var due = cardDue(card);
+  setPayChip(amt > 0 && amt === roundMoney(due));
+  function dueTxt(d){ return d > 0 ? 'Due '+money(d) : (d < 0 ? 'Credit '+money(-d) : money(0)); }
+  var rows = '';
+  if (from){ var fb = computeAccountBalance(from); rows += '<div class="r"><span class="k">'+esc(from.name)+'</span><span class="v">'+signedMoney(fb)+' → '+signedMoney(fb-amt)+'</span></div>'; }
+  rows += '<div class="r"><span class="k">'+esc(card.name)+'</span><span class="v">'+dueTxt(due)+' → '+dueTxt(roundMoney(due-amt))+'</span></div>';
+  var tb = totalNetWorth();
+  rows += '<div class="r"><span class="k">Total balance</span><span class="v">'+signedMoney(tb)+' → '+signedMoney(tb-amt)+'</span></div>';
+  document.getElementById('pb_impact').innerHTML = rows;
+  document.getElementById('pb_submit').textContent = amt > 0 ? 'Pay '+moneySmart(amt) : 'Pay';
+}
+document.getElementById('pb_amount').addEventListener('input', function(){ document.getElementById('pb_error').textContent=''; updatePayImpact(); });
+document.getElementById('pb_from').addEventListener('change', updatePayImpact);
+document.getElementById('pb_full').addEventListener('click', function(){
+  var card = accountById(payCardId); if (!card) return;
+  document.getElementById('pb_amount').value = Math.max(0, roundMoney(cardDue(card))) || '';
+  updatePayImpact();
+});
+document.getElementById('pb_custom').addEventListener('click', function(){
+  var inp = document.getElementById('pb_amount');
+  inp.value = ''; updatePayImpact(); setPayChip(false); inp.focus();
+});
+document.getElementById('payBillForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var err = document.getElementById('pb_error');
+  var amt = roundMoney(parseFloat(document.getElementById('pb_amount').value) || 0);
+  var from = document.getElementById('pb_from').value;
+  if (!(amt > 0)){ err.textContent = 'Enter an amount more than ₹0.'; document.getElementById('pb_amount').focus(); return; }
+  if (!from){ err.textContent = 'Add a bank account or cash source to pay from.'; return; }
+  state.transactions.push({
+    id: uid(), createdAt: Date.now(), type: 'transfer', amount: amt,
+    date: document.getElementById('pb_date').value || todayISO(), time: nowTime(), note: '',
+    sourceAccountId: from, destinationAccountId: payCardId
+  });
+  saveState();
+  closeOv('ovPayBill');
+  refreshAll();
+  showToast('Card payment recorded');
+});
 
 /* ---------------- personal identity: name + photo ---------------- */
 function updateIdentity(){
@@ -1896,23 +2134,48 @@ document.getElementById('cropSaveBtn').addEventListener('click', function(){
 });
 
 var editingSourceId = null;
+(function(){
+  var sel = document.getElementById('s_dueDay');
+  sel.innerHTML = '<option value="">Not set</option>';
+  for (var d=1; d<=31; d++){
+    var sfx = (d%10===1&&d!==11)?'st':(d%10===2&&d!==12)?'nd':(d%10===3&&d!==13)?'rd':'th';
+    var o=document.createElement('option'); o.value=d; o.textContent=d+sfx+' of the month'; sel.appendChild(o);
+  }
+})();
 function openSourceForm(type, existing){
   editingSourceId = existing ? existing.id : null;
-  document.getElementById('sourceFormTitle').textContent = existing ? 'Edit source' : 'Add bank account';
-  toggleSourceFields(type);
+  var isCardT = type==='credit_card';
+  document.getElementById('sourceFormTitle').textContent = isCardT
+    ? (existing ? 'Edit credit card' : 'Add credit card')
+    : (existing ? 'Edit source' : 'Add bank account');
+  toggleSourceFields(type, !!existing);
   document.getElementById('s_name').value = existing ? existing.name : '';
+  document.getElementById('s_name').placeholder = isCardT ? 'e.g. HDFC Card' : 'e.g. Federal Bank';
   // Show the LIVE balance (opening balance + all transactions), same as the list.
-  document.getElementById('s_balance').value = existing ? roundMoney(computeAccountBalance(existing)) : '';
+  // For a card that's the amount owed, shown as a positive number.
+  var bal = existing ? roundMoney(computeAccountBalance(existing)) : '';
+  document.getElementById('s_balance').value = existing ? (isCardT ? roundMoney(-bal) : bal) : (isCardT ? 0 : '');
+  document.getElementById('s_limit').value = (existing && existing.limit) ? existing.limit : '';
+  document.getElementById('s_dueDay').value = (existing && existing.dueDay) ? String(existing.dueDay) : '';
   var isCash = type==='cash';
   document.getElementById('s_nameWrap').style.display = isCash ? 'none' : '';
   document.getElementById('s_name').required = !isCash;
   var delBtn = document.getElementById('deleteSourceBtn');
-  delBtn.style.display = (existing && existing.type==='bank') ? '' : 'none';
+  delBtn.style.display = (existing && (existing.type==='bank' || isCardT)) ? '' : 'none';
+  delBtn.textContent = isCardT ? 'Delete credit card' : 'Delete source';
+  document.querySelector('#sourceForm button[type="submit"]').textContent = isCardT ? 'Save credit card' : 'Save source';
   openOv('ovSource');
 }
-function toggleSourceFields(type){
+function toggleSourceFields(type, editing){
+  var isCardT = type==='credit_card';
   document.getElementById('sourceForm').setAttribute('data-type', type);
-  document.getElementById('s_balanceLabel').textContent = type==='cash' ? 'Current cash (₹)' : 'Current balance (₹)';
+  document.getElementById('s_balanceLabel').textContent = isCardT
+    ? (editing ? 'Amount owed now (₹)' : 'Amount already owed (₹)')
+    : (type==='cash' ? 'Current cash (₹)' : 'Current balance (₹)');
+  var hint = document.getElementById('s_balanceHint');
+  hint.hidden = !isCardT;
+  hint.textContent = editing ? 'Use a minus number if the card is in credit.' : 'Leave at 0 for a fresh card.';
+  document.getElementById('s_cardWrap').hidden = !isCardT;
 }
 document.getElementById('sourceForm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -1921,7 +2184,16 @@ document.getElementById('sourceForm').addEventListener('submit', function(e){
   var name = isCash ? 'Cash' : document.getElementById('s_name').value.trim();
   if (!name){ showToast('Enter a name'); return; }
   var payload = { type:type, name:name };
+  var isCardT = type==='credit_card';
   var entered = parseFloat(document.getElementById('s_balance').value)||0;
+  if (isCardT){
+    entered = -entered;  // amount owed → negative balance
+    var lim = parseFloat(document.getElementById('s_limit').value);
+    if (document.getElementById('s_limit').value !== '' && (isNaN(lim) || lim < 0)){ showToast('Enter a valid credit limit'); return; }
+    payload.limit = lim > 0 ? roundMoney(lim) : null;
+    var dd = parseInt(document.getElementById('s_dueDay').value, 10);
+    payload.dueDay = dd >= 1 && dd <= 31 ? dd : null;
+  }
   if (editingSourceId){
     var idx = state.accounts.findIndex(function(a){ return a.id===editingSourceId; });
     if (idx>-1){
@@ -1934,12 +2206,12 @@ document.getElementById('sourceForm').addEventListener('submit', function(e){
       }
       state.accounts[idx] = Object.assign({}, acc, payload);
     }
-    showToast('Source updated');
+    showToast(isCardT ? 'Credit card updated' : 'Source updated');
   } else {
     payload.id = uid();
-    payload.openingBalance = entered;
+    payload.openingBalance = roundMoney(entered);
     state.accounts.push(payload);
-    showToast('Source added');
+    showToast(isCardT ? 'Credit card added' : 'Source added');
   }
   saveState();
   closeOv('ovSource');
@@ -1953,16 +2225,16 @@ document.getElementById('deleteSourceBtn').addEventListener('click', function(){
 function deleteSourceById(id){
   var acc = accountById(id);
   if (!acc) return;
-  if (acc.type!=='bank'){ showToast('Only bank accounts can be removed'); return; }
+  if (acc.type!=='bank' && acc.type!=='credit_card'){ showToast('The Cash wallet can\'t be removed'); return; }
   var txnCount = state.transactions.filter(function(t){ return t.sourceAccountId===acc.id || t.destinationAccountId===acc.id; }).length;
   var body = txnCount
     ? ('This account has '+txnCount+' transaction(s) linked to it. They will stay in your history but will no longer show an account name.')
-    : 'This source will be permanently removed.';
+    : (isCard(acc) ? 'This credit card will be permanently removed.' : 'This source will be permanently removed.');
   confirmDialog('Delete '+acc.name+'?', body, function(){
     state.accounts = state.accounts.filter(function(a){ return a.id!==acc.id; });
     saveState();
     closeOv('ovSource');
-    showToast('Source deleted');
+    showToast(isCard(acc) ? 'Credit card deleted' : 'Source deleted');
     refreshAll();
   });
 }
@@ -2141,23 +2413,7 @@ function refreshAll(){
   renderTransactions(); renderAnalytics(); renderCalendar(); renderProfile();
 }
 
-/* ---------------- migration: credit cards removed as a feature ---------------- */
-function stripCreditCards(){
-  var removedIds = {};
-  var hadCC = false;
-  state.accounts = state.accounts.filter(function(a){
-    if (a.type==='credit_card'){ removedIds[a.id]=true; hadCC=true; return false; }
-    return true;
-  });
-  var before = state.transactions.length;
-  state.transactions = state.transactions.filter(function(t){
-    if (t.type==='cc_payment') return false;
-    if (t.sourceAccountId && removedIds[t.sourceAccountId]) return false;
-    if (t.destinationAccountId && removedIds[t.destinationAccountId]) return false;
-    return true;
-  });
-  if (hadCC || before!==state.transactions.length) saveState();
-}
+/* ---------------- migration ---------------- */
 function ensureCashAccount(){
   var hasCash = state.accounts.some(function(a){ return a.type==='cash'; });
   if (!hasCash){
@@ -2311,7 +2567,7 @@ function attachCloudListener(uid){
       if (!r){
         // brand-new account: offer to upload what this device already has
         lastMainJ = null; lastYearJ = {};
-        var hasRealLocalData = state.transactions.length>0 || state.accounts.some(function(a){ return a.type==='bank'; });
+        var hasRealLocalData = state.transactions.length>0 || state.accounts.some(function(a){ return a.type==='bank' || a.type==='credit_card'; });
         if (hasRealLocalData){
           confirmDialog('Back up this device\'s data?', 'Upload what\'s already on this device to your new account.', function(){
             pushNow();
@@ -2575,7 +2831,6 @@ function setupHomeScreenManifest(){
 
 /* ---------------- init ---------------- */
 state = loadState();
-stripCreditCards();
 ensureCashAccount();
 applyTheme();
 updateIdentity();
