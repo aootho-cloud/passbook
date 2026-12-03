@@ -426,7 +426,7 @@
   /* ---- recurring bills ---- */
   .bills-card { margin-top:12px; }
   .bc-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .bc-top h3, .plan-card h3 { font-size:14.5px; font-weight:600; }
+  .bc-top h3 { font-size:14.5px; font-weight:600; }
   .bc-link { background:none; border:none; color: var(--accent); font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 0; min-height:36px; }
   .bc-amt { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin-top:2px; }
   .bc-amt .big { font-size:24px; font-weight:600; }
@@ -479,6 +479,17 @@
   .bills-hero .prog { background: rgba(128,128,128,.4); margin-top:12px; }
   .bills-hero .prog span { background: var(--accent-ink); }
   .bills-hero .r { display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-top:7px; }
+  .move-card { background: var(--warn-soft); border-radius: var(--radius-m); padding:13px 14px; margin-top:12px; }
+  .move-card h3 { font-size:14px; font-weight:700; color: var(--warn); margin:0; }
+  .move-card p { font-size:13px; margin-top:5px; line-height:1.45; }
+  .move-card ul { list-style:none; margin:8px 0 0; padding:0; font-size:12.5px; }
+  .move-card li { display:flex; justify-content:space-between; gap:8px; padding:3px 0; }
+  .move-btn { margin-top:10px; width:100%; min-height:44px; border-radius:12px; border:none; background: var(--accent); color: var(--accent-ink); font-size:13.5px; font-weight:600; cursor:pointer; padding:6px 10px; }
+  .ready-card { background: var(--accent-soft); border-radius: var(--radius-m); padding:12px 14px; margin-top:12px; display:flex; align-items:center; gap:10px; }
+  .ready-card .ok { width:28px; height:28px; border-radius:50%; background: var(--accent); color: var(--accent-ink); display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+  .ready-card .t { font-size:14px; font-weight:600; }
+  .ready-card .s { font-size:12px; }
+  .bills-card .move-card { margin-top:10px; }
   .bills-head-btn { border:none; background: var(--accent); color: var(--accent-ink); font-size:13px; font-weight:600; padding:0 15px; border-radius:999px; cursor:pointer; min-height:40px; }
   fieldset.field { border:none; padding:0; margin-left:0; margin-right:0; }
   fieldset.field legend { font-size:12px; color: var(--ink-soft); font-weight:500; margin-bottom:6px; padding:0; }
@@ -492,22 +503,6 @@
   .chk-line { display:flex; align-items:flex-start; gap:10px; font-size:13px; margin-top:10px; cursor:pointer; }
   .chk-line input { margin-top:2px; }
   .sub-box { padding:10px 12px 12px; border-radius:10px; background: var(--surface-2); }
-  .plan-card { margin-top:14px; }
-  .plan-safe { margin-top:8px; }
-  .plan-safe .k { font-size:12.5px; color: var(--ink-soft); }
-  .plan-safe .big { font-size:30px; font-weight:500; margin-top:2px; }
-  .plan-safe .s { font-size:12.5px; margin-top:2px; }
-  .plan-safe.over .big, .plan-safe.over .s { color: var(--danger); }
-  .plan-bar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin-top:12px; border:1px solid var(--line); background: var(--accent-soft); }
-  .plan-bar span { display:block; height:100%; }
-  .plan-dl { margin:10px 0 0; font-size:13px; }
-  .plan-dl > div { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); }
-  .plan-dl > div:last-child { border-bottom:none; font-weight:600; }
-  .plan-dl dt { display:flex; align-items:center; gap:8px; }
-  .plan-dl dt small { display:block; font-size:11.5px; color: var(--ink-soft); font-weight:400; }
-  .plan-dl dd { margin:0; font-family:'Fraunces',Georgia,serif; font-weight:600; white-space:nowrap; }
-  .sw { width:10px; height:10px; border-radius:2px; display:inline-block; flex-shrink:0; }
-  .plan-next { font-size:12.5px; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); line-height:1.5; }
 </style>
 </head>
 <body>
@@ -593,7 +588,6 @@
         <span style="font-size:13px; color:var(--ink-soft);">Net</span>
         <span class="amount" id="anNet" style="font-size:16px; font-weight:600;">₹0</span>
       </div>
-      <div id="splitWrap"></div>
       <div class="section-h"><h2>Spending by category</h2></div>
       <div class="card">
         <div class="donut-wrap">
@@ -609,8 +603,8 @@
     <!-- BILLS -->
     <section class="view" id="view-bills">
       <div class="section-h" style="margin-top:16px; align-items:center;">
-        <h2>Bills</h2>
-        <button type="button" class="bills-head-btn" id="addBillBtn">+ Add bill</button>
+        <h2>Payments</h2>
+        <button type="button" class="bills-head-btn" id="addBillBtn">+ Add</button>
       </div>
       <div class="cal-head">
         <button class="icon-btn cal-nav" id="billsPrev" aria-label="Previous month">‹</button>
@@ -700,7 +694,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-nav="transactions"><span class="ni" aria-hidden="true">≡</span>Activity</button>
-    <button class="nav-btn" data-nav="bills" id="navBills"><span class="ni" aria-hidden="true">▤</span>Bills<span class="nav-badge" id="billsBadge" aria-hidden="true" hidden></span></button>
+    <button class="nav-btn" data-nav="bills" id="navBills"><span class="ni" aria-hidden="true">▤</span>Payments<span class="nav-badge" id="billsBadge" aria-hidden="true" hidden></span></button>
     <button class="fab" id="fabAdd" aria-label="Add transaction">+</button>
     <button class="nav-btn" data-nav="calendar"><span class="ni" aria-hidden="true">▦</span>Calendar</button>
     <button class="nav-btn" data-nav="analytics"><span class="ni" aria-hidden="true">◔</span>Analytics</button>
@@ -853,26 +847,46 @@
     </div>
   </div>
 
-  <!-- ADD/EDIT RECURRING BILL -->
+  <!-- ADD/EDIT REPEATING PAYMENT -->
   <div class="overlay" id="ovBill">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="billFormTitle">
       <div class="grabber"></div>
-      <h3 id="billFormTitle">Add monthly bill</h3>
+      <h3 id="billFormTitle">Add payment</h3>
       <form id="billForm" novalidate>
-        <div class="field"><label for="b_name">Name</label><input type="text" id="b_name" placeholder="e.g. Rent, Home loan EMI" required></div>
+        <div class="field"><label for="b_name">Name</label><input type="text" id="b_name" placeholder="e.g. Rent, Chitty, Savings" required></div>
         <div class="field"><label for="b_amount">Amount (₹)</label><input type="number" inputmode="decimal" step="0.01" min="0.01" id="b_amount" class="amount-input" placeholder="0.00"></div>
-        <label class="chk-line"><input type="checkbox" id="b_variable"><span>Amount changes every month<span class="hint" style="display:block; margin-top:2px;">Passbook suggests last time's amount when you pay.</span></span></label>
+        <label class="chk-line"><input type="checkbox" id="b_variable"><span>Amount changes every month<span class="hint" style="display:block; margin-top:2px;">Passbook suggests last time's amount.</span></span></label>
+        <fieldset class="field"><legend>What happens to the money</legend>
+          <div class="opt-grid">
+            <label class="opt"><input type="radio" name="b_action" value="spend" checked>Spend it (bill, EMI, chitty)</label>
+            <label class="opt"><input type="radio" name="b_action" value="move">Move to my account (savings)</label>
+          </div>
+        </fieldset>
         <div class="two-col">
-          <div class="field"><label for="b_category">Category</label><select id="b_category"></select></div>
-          <div class="field"><label for="b_account" id="b_accountLabel">Usually paid from</label><select id="b_account"></select></div>
+          <div class="field" id="b_categoryWrap"><label for="b_category">Category</label><select id="b_category"></select></div>
+          <div class="field"><label for="b_account" id="b_accountLabel">Pay from</label><select id="b_account"></select></div>
+          <div class="field" id="b_toWrap" hidden><label for="b_to">Move to</label><select id="b_to"></select></div>
         </div>
+        <label class="chk-line" id="b_autoWrap" hidden><input type="checkbox" id="b_auto"><span>The card adds this automatically (card EMI)<span class="hint" style="display:block; margin-top:2px;">Passbook adds it to the card on the due date. No tick needed.</span></span></label>
+        <fieldset class="field"><legend>Due</legend>
+          <div class="opt-grid">
+            <label class="opt"><input type="radio" name="b_dueType" value="day">Day</label>
+            <label class="opt"><input type="radio" name="b_dueType" value="date" checked>Date</label>
+          </div>
+          <div class="two-col" id="b_dayRow" hidden>
+            <div class="field"><label for="b_weekNum">Week</label>
+              <select id="b_weekNum"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">Last</option></select></div>
+            <div class="field"><label for="b_weekday">Weekday</label>
+              <select id="b_weekday"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+          </div>
+          <div class="field" id="b_dateRow"><label for="b_dueDay">Due on</label><select id="b_dueDay"></select></div>
+          <div class="hint" id="b_dueHint" aria-live="polite"></div>
+        </fieldset>
         <div class="two-col">
-          <div class="field"><label for="b_dueDay">Due on</label><select id="b_dueDay"></select></div>
           <div class="field"><label for="b_every">Repeats</label>
             <select id="b_every"><option value="1">Every month</option><option value="3">Every 3 months</option><option value="6">Every 6 months</option><option value="12">Every year</option></select></div>
+          <div class="field"><label for="b_start">First payment</label><select id="b_start"></select></div>
         </div>
-        <div class="field"><label for="b_start">First payment</label><select id="b_start" aria-describedby="b_startHint"></select>
-          <div class="hint" id="b_startHint">Due on the 29th–31st? It moves to the last day in shorter months.</div></div>
         <fieldset class="field"><legend>Ends</legend>
           <div class="opt-col">
             <label class="opt"><input type="radio" name="b_end" value="never" checked>Never (rent, bills)</label>
@@ -891,34 +905,35 @@
           </div>
         </fieldset>
         <p id="b_error" role="alert" style="color:var(--danger); font-size:12.5px; margin-top:10px;"></p>
-        <button type="submit" class="btn primary" id="b_submit" style="margin-top:8px;">Save bill</button>
-        <button type="button" class="btn danger" id="b_delete" hidden>Delete bill</button>
+        <button type="submit" class="btn primary" id="b_submit" style="margin-top:8px;">Save payment</button>
+        <button type="button" class="btn danger" id="b_delete" hidden>Delete payment</button>
       </form>
     </div>
   </div>
 
-  <!-- PAY / SKIP A RECURRING BILL -->
+  <!-- PAY / SKIP A REPEATING PAYMENT -->
   <div class="overlay" id="ovBillPay">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bpTitle">
       <div class="grabber"></div>
-      <h3 id="bpTitle">Pay bill</h3>
+      <h3 id="bpTitle">Pay</h3>
       <p id="bpSub" style="font-size:12.5px; color:var(--ink-soft);"></p>
       <form id="bpForm" novalidate>
         <div class="field">
           <label for="bp_amount">Amount (₹)</label>
           <input type="number" inputmode="decimal" step="0.01" min="0.01" id="bp_amount" class="amount-input" placeholder="0.00" aria-describedby="bp_amtHint bp_error">
-          <div class="hint" id="bp_amtHint">Filled from the bill. Change it if this time is different.</div>
+          <div class="hint" id="bp_amtHint">Filled in for you. Change it if this time is different.</div>
         </div>
         <div class="two-col">
           <div class="field"><label for="bp_from" id="bp_fromLabel">Pay from</label><select id="bp_from"></select></div>
-          <div class="field"><label for="bp_date" id="bp_dateLabel">Paid on</label><input type="date" id="bp_date"></div>
+          <div class="field" id="bp_toWrap" hidden><label for="bp_to">To</label><select id="bp_to"></select></div>
+          <div class="field" id="bp_dateWrap"><label for="bp_date" id="bp_dateLabel">Paid on</label><input type="date" id="bp_date"></div>
         </div>
         <div class="impact" id="bp_impact" aria-live="polite"></div>
         <p id="bp_error" role="alert" style="color:var(--danger); font-size:12.5px; margin-top:8px;"></p>
         <button type="submit" class="btn primary" id="bp_submit" style="margin-top:10px;">Mark as paid</button>
         <div class="btn-row">
           <button type="button" class="btn ghost" id="bp_skip" aria-describedby="bp_skipHint" style="margin-top:10px;">Skip this payment</button>
-          <button type="button" class="btn ghost" id="bp_edit" style="margin-top:10px;">Edit bill</button>
+          <button type="button" class="btn ghost" id="bp_edit" style="margin-top:10px;">Edit</button>
         </div>
         <p class="hint" id="bp_skipHint">Skipping takes it off this month without saving anything to Activity. It comes back next time, and you can undo it.</p>
       </form>
@@ -1910,7 +1925,7 @@ function openDetail(id){
   rows.push(['Date', formatDateLong(t.date)]);
   if (t.time) rows.push(['Time', t.time]);
   if (t.note) rows.push(['Note', t.note]);
-  if (t.billId){ var lb = billById(t.billId); rows.push(['Bill', (lb ? lb.name : 'Deleted bill') + ' · ' + monthLabel(t.billCycle)]); }
+  if (t.billId){ var lb = billById(t.billId); rows.push(['Payment', (lb ? lb.name : 'Deleted payment') + ' · ' + monthLabel(t.billCycle)]); }
   var grid = document.getElementById('detailGrid');
   grid.innerHTML = rows.map(function(r){ return '<div class="detail-row"><span class="dk">'+esc(r[0])+'</span><span class="dv">'+esc(String(r[1]))+'</span></div>'; }).join('');
   openOv('ovDetail');
@@ -1923,7 +1938,9 @@ document.getElementById('detailEditBtn').addEventListener('click', function(){
 });
 document.getElementById('detailDeleteBtn').addEventListener('click', function(){
   confirmDialog('Delete transaction?', 'This will remove it and recalculate account balances.', function(){
+    var gone = state.transactions.find(function(t){ return t.id===detailTxnId; });
     state.transactions = state.transactions.filter(function(t){ return t.id!==detailTxnId; });
+    afterBillTxnRemoved(gone);
     saveState();
     closeOv('ovDetail');
     showToast('Transaction deleted');
@@ -1958,7 +1975,6 @@ function renderAnalytics(){
   document.getElementById('homeTotalBalance').textContent = signedMoney(totalNetWorth());
   renderCardDuesSummary('homeCardDuesRow', 'homeCardDues', 'homeAfterDues');
   document.getElementById('homeCardDues').classList.remove('due-txt'); // white text on the green hero
-  renderSpendSplit();
 
   var totals = periodTotals(anPeriod);
   document.getElementById('anIncome').textContent = money(totals.income);
@@ -2541,7 +2557,7 @@ function renderCatManagerList(){
       }
       var billUse = (state.bills||[]).filter(function(b){ return b.categoryId===c.id; }).length;
       if (billUse>0){
-        showToast('Category used by '+billUse+' monthly bill(s) — change them first');
+        showToast('Category used by '+billUse+' repeating payment(s) — change them first');
         return;
       }
       confirmDialog('Delete category?', 'This cannot be undone.', function(){
@@ -2667,14 +2683,20 @@ document.getElementById('onbSkip').addEventListener('click', function(){
   document.getElementById('onboarding').style.display='none';
 });
 
-/* ---------------- recurring bills ----------------
-   state.bills = [{ id, kind:'expense'|'income', name, amount, variable, categoryId, accountId,
-     dueDay, every (months), startMonth 'YYYY-MM', endType 'never'|'count'|'date',
-     total, paidBefore, endDate, remindDays, skips:['YYYY-MM'], createdAt }]
-   A bill is paid for a month when a transaction has billId + billCycle for it, so deleting
-   that transaction makes it unpaid again. A skipped month never counts as a payment, so an
-   EMI with a skip ends one cycle later. */
+/* ---------------- repeating payments ("Payments" tab) ----------------
+   state.bills = [{ id, name, amount, variable,
+     action: 'spend' (bill, EMI…) | 'move' (to one of your own accounts, saved as a transfer),
+     categoryId, accountId (pay from), toAccountId (move only),
+     auto (card EMI: Passbook adds it to the card by itself on the due date),
+     dueType: 'date' (dueDay) | 'day' (weekNum 1-4 or 5 = last, weekday 0-6),
+     every (months), startMonth 'YYYY-MM', endType 'never'|'count'|'date', total, paidBefore, endDate,
+     skips: ['YYYY-MM'], createdAt }]
+   A payment is done for a month when a transaction carries its billId + billCycle, so deleting
+   that transaction makes it due again. A skipped month never counts as a payment, so an EMI
+   with a skip ends one cycle later. */
 var BILL_EVERY = {1:'Every month', 3:'Every 3 months', 6:'Every 6 months', 12:'Every year'};
+var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var WEEK_NAMES = {1:'1st', 2:'2nd', 3:'3rd', 4:'4th', 5:'Last'};
 var CHECK_SVG = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
 function mIdx(key){ var p = String(key).split('-'); return Number(p[0])*12 + Number(p[1]) - 1; }
 function keyOf(i){ return Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0'); }
@@ -2684,15 +2706,28 @@ function monthName(key){ return MONTHS[mIdx(key)%12]; }
 function monthLabel(key){ var i = mIdx(key); return MONTHS[i%12]+' '+Math.floor(i/12); }
 function ordinal(d){ return d+((d%10===1&&d!==11)?'st':(d%10===2&&d!==12)?'nd':(d%10===3&&d!==13)?'rd':'th'); }
 function relDays(n){ return n===0 ? 'today' : (n===1 ? 'tomorrow' : 'in '+n+' days'); }
+function dayDate(d){ return WEEKDAYS[d.getDay()].slice(0,3)+' '+shortDate(d); }
 function billById(id){ return (state.bills||[]).find(function(b){ return b.id===id; }); }
-/* Bills to pay. Repeating income was taken out of the app; any old income entry is just hidden. */
+/* Repeating income was taken out of the app; any old income entry is just hidden. */
 function payBills(){ return (state.bills||[]).filter(function(b){ return b.kind!=='income'; }); }
+function isMove(b){ return b.action==='move'; }
+function isAuto(b){ return !!b.auto && !isMove(b) && isCard(accountById(b.accountId)); }
+function billDueDate(b, y, m){
+  if (b.dueType==='day'){
+    var wd = Number(b.weekday)||0, wn = Number(b.weekNum)||1;
+    if (wn >= 5){ var last = new Date(y, m+1, 0); last.setDate(last.getDate() - ((last.getDay() - wd + 7) % 7)); return last; }
+    var first = new Date(y, m, 1);
+    return new Date(y, m, 1 + ((wd - first.getDay() + 7) % 7) + (wn-1)*7);
+  }
+  return dayInMonth(y, m, Number(b.dueDay)||1);
+}
+function dueRule(b){ return b.dueType==='day' ? WEEK_NAMES[b.weekNum||1]+' '+WEEKDAYS[Number(b.weekday)||0] : ordinal(Number(b.dueDay)||1); }
 
 function billOccurrence(b, key){
-  if (!b || !b.startMonth || !b.dueDay) return null;
+  if (!b || !b.startMonth) return null;
   var s = mIdx(b.startMonth), k = mIdx(key), ev = Number(b.every)||1;
   if (k < s || (k - s) % ev) return null;
-  var due = dayInMonth(Math.floor(k/12), k%12, Number(b.dueDay));
+  var due = billDueDate(b, Math.floor(k/12), k%12);
   if (b.endType==='date' && b.endDate && isoOf(due) > b.endDate) return null;
   var num = null;
   if (b.endType==='count'){
@@ -2721,15 +2756,16 @@ function billAmount(b){ var lp = b.variable ? billLastPaid(b) : null; return lp 
 
 function billItem(b, key, carried){
   var occ = billOccurrence(b, key); if (!occ) return null;
+  var auto = isAuto(b);
   var txn = billTxn(b, key), skipped = !txn && (b.skips||[]).indexOf(key) > -1;
-  if (carried && (txn || skipped || b.kind==='income')) return null;
+  if (carried && (txn || skipped || auto)) return null;
   var days = daysUntil(occ.due);
   return { bill:b, key:key, due:occ.due, num:occ.num, txn:txn, days:days, carried:!!carried,
-    income: b.kind==='income',
-    status: txn ? 'paid' : (skipped ? 'skipped' : (days < 0 ? 'overdue' : (days <= 7 ? 'soon' : 'later'))),
+    move: isMove(b), auto: auto,
+    status: txn ? 'paid' : (skipped ? 'skipped' : (auto ? 'auto' : (days < 0 ? 'overdue' : (days <= 7 ? 'soon' : 'later')))),
     amount: txn ? Number(txn.amount) : billAmount(b) };
 }
-/* Everything due in a month. The current month also carries in unpaid bills from the two
+/* Everything due in a month. The current month also carries in unpaid payments from the two
    months before it, and card bills whose due date has passed, so nothing slips through. */
 function monthItems(key){
   var items = [], isCur = key===curKey(), k = mIdx(key);
@@ -2750,10 +2786,11 @@ function monthItems(key){
   });
   return items.sort(function(a, b){ return a.due - b.due; });
 }
+/* Card EMIs are left out: they reach you through the card bill. */
 function billSummary(items){
   var s = { total:0, left:0, count:0, paidCount:0 };
   items.forEach(function(it){
-    if (it.income || it.status==='skipped') return;
+    if (it.auto || it.status==='skipped') return;
     s.count++; s.total += it.amount;
     if (it.status==='paid') s.paidCount++; else s.left += it.amount;
   });
@@ -2761,52 +2798,62 @@ function billSummary(items){
   return s;
 }
 function itemName(it){ return it.card ? it.card.name+' bill' : it.bill.name; }
+function itemDue(it){ return it.bill && it.bill.dueType==='day' ? dayDate(it.due) : shortDate(it.due); }
 function itemWhen(it){
-  if (it.status==='paid') return (it.income ? 'Received ' : 'Paid ')+shortDate(new Date(it.txn.date+'T00:00:00'));
+  if (it.status==='paid'){
+    var d = shortDate(new Date(it.txn.date+'T00:00:00'));
+    return it.auto ? 'Added '+d : (it.move ? 'Done ' : 'Paid ')+d;
+  }
   if (it.status==='skipped') return 'Skipped for '+monthName(it.key);
-  if (it.status==='overdue') return (it.income ? 'Not received yet · was due ' : 'Overdue · was due ')+shortDate(it.due);
-  var w = (it.income ? 'Expected ' : 'Due ')+shortDate(it.due);
+  if (it.status==='auto') return 'Will be added on '+itemDue(it);
+  if (it.status==='overdue') return 'Overdue · was due '+itemDue(it);
+  var w = 'Due '+itemDue(it);
   return it.status==='soon' ? w+' · '+relDays(it.days) : w;
 }
 function itemMeta(it){
   if (it.card) return 'From your credit card statement';
   var b = it.bill, parts = [];
   if (it.carried) parts.push('From '+monthName(it.key));
-  if (it.status==='skipped') parts.push('Not counted this month');
-  else {
-    if (it.num) parts.push('Payment '+it.num+' of '+b.total);
-    if (b.variable && it.status!=='paid') parts.push('Amount varies');
-    var acc = accountById(it.txn ? (it.txn.sourceAccountId || it.txn.destinationAccountId) : b.accountId);
-    if (acc) parts.push(acc.name);
-  }
+  if (it.status==='skipped') return parts.concat('Not counted this month').join(' · ');
+  if (b.dueType==='day') parts.push(dueRule(b));
+  if (it.num) parts.push('Payment '+it.num+' of '+b.total);
+  if (b.variable && it.status!=='paid') parts.push('Amount varies');
+  var from = accountById(it.txn ? it.txn.sourceAccountId : b.accountId);
+  if (it.move){
+    var to = accountById(it.txn ? it.txn.destinationAccountId : b.toAccountId);
+    parts.push((from ? from.name : '?')+' → '+(to ? to.name : '?'));
+  } else if (it.auto) parts.push((from ? from.name : 'Card')+' adds it automatically');
+  else if (from) parts.push('from '+from.name);
   return parts.join(' · ');
 }
-function itemIcon(it){ return it.card ? '💳' : findCat(it.bill.categoryId, it.income).icon; }
+function itemIcon(it){ return it.card ? '💳' : (it.move ? '⇄' : findCat(it.bill.categoryId, false).icon); }
 
 function billRowEl(it, compact){
   var li = document.createElement('li');
   var done = it.status==='paid' || it.status==='skipped';
   li.className = 'bill-row' + (done ? ' is-done' : '');
-  var icCls = it.status==='overdue' ? ' over' : (done ? ' muted' : (it.card ? ' card' : ''));
+  var icCls = it.status==='overdue' ? ' over' : (done ? ' muted' : ((it.card || it.auto) ? ' card' : ''));
   var wCls = it.status==='overdue' ? 'over' : (it.status==='soon' ? 'soon' : (it.status==='paid' ? 'paid' : ''));
   var name = itemName(it), meta = compact ? '' : itemMeta(it);
   var approx = it.bill && it.bill.variable && it.status!=='paid' ? '≈ ' : '';
-  /* the whole entry is a button: unpaid → pay sheet, paid/skipped → edit the bill */
+  var opensPay = !done && it.status!=='auto';
+  /* the whole entry is a button: unpaid → pay sheet, otherwise → edit the payment */
   var main = document.createElement('button'); main.type = 'button'; main.className = 'bill-main';
   main.innerHTML = '<span class="bill-ic'+icCls+'" aria-hidden="true">'+itemIcon(it)+'</span>'+
     '<span class="bill-mid"><span class="top"><span class="n">'+esc(name)+'</span><span class="bill-amt">'+approx+moneySmart(it.amount)+'</span></span>'+
     '<span class="w '+wCls+'">'+esc(itemWhen(it))+'</span>'+
     (meta ? '<span class="m">'+esc(meta)+'</span>' : '')+'</span>'+
-    '<span class="sr-only">'+(done ? (it.card ? '' : ', edit bill') : ', pay')+'</span>';
+    '<span class="sr-only">'+(opensPay ? (it.move ? ', mark as done' : ', pay') : (it.bill ? ', edit' : ''))+'</span>';
   main.addEventListener('click', function(){
-    if (!done) openItemPay(it);
+    if (opensPay) openItemPay(it);
     else if (it.bill) openBillForm(it.bill);
   });
   li.appendChild(main);
+  var word = it.move ? 'done' : 'paid';
   if (it.status==='paid'){
     var btn = document.createElement('button'); btn.type = 'button';
     btn.className = 'chk-btn done'; btn.innerHTML = CHECK_SVG;
-    btn.setAttribute('aria-label', name+' is paid. Mark as not paid');
+    btn.setAttribute('aria-label', it.auto ? name+' was added to the card. Remove it for this month' : name+' is '+word+'. Mark as not '+word);
     btn.addEventListener('click', function(){ undoBillPaid(it); });
     li.appendChild(btn);
   } else if (it.status==='skipped'){
@@ -2815,10 +2862,12 @@ function billRowEl(it, compact){
     ub.setAttribute('aria-label', 'Undo skip for '+name);
     ub.addEventListener('click', function(){ undoBillSkip(it); });
     li.appendChild(ub);
+  } else if (it.status==='auto'){
+    /* nothing to do: the card adds it */
   } else if (compact){
     var pb = document.createElement('button'); pb.type = 'button';
-    pb.className = 'pay-btn'; pb.textContent = 'Pay';
-    pb.setAttribute('aria-label', 'Pay '+name);
+    pb.className = 'pay-btn'; pb.textContent = it.move ? 'Move' : 'Pay';
+    pb.setAttribute('aria-label', (it.move ? 'Move money: ' : 'Pay ')+name);
     pb.addEventListener('click', function(){ openItemPay(it); });
     li.appendChild(pb);
   } else {
@@ -2831,7 +2880,7 @@ function billRowEl(it, compact){
     }
     var cb = document.createElement('button'); cb.type = 'button';
     cb.className = 'chk-btn'; cb.innerHTML = CHECK_SVG;
-    cb.setAttribute('aria-label', 'Mark '+name+' as paid');
+    cb.setAttribute('aria-label', 'Mark '+name+' as '+word);
     cb.addEventListener('click', function(){ openItemPay(it); });
     li.appendChild(cb);
   }
@@ -2846,45 +2895,145 @@ function skipBill(b, key){
 }
 function openItemPay(it){ if (it.card) openPayBill(it.card.id); else openBillPay(it.bill.id, it.key); }
 
-/* --- reminder badge: bills due today, plus overdue ones --- */
+/* --- move money: does each account have enough for this month's payments from it? --- */
+function fundingNeeds(){
+  var per = {}, order = [];
+  monthItems(curKey()).forEach(function(it){
+    if (it.card || it.auto || it.status==='paid' || it.status==='skipped') return;
+    var a = accountById(it.bill.accountId); if (!a || isCard(a)) return;
+    if (!per[a.id]){ per[a.id] = { acc:a, items:[], need:0 }; order.push(a.id); }
+    per[a.id].items.push(it); per[a.id].need += it.amount;
+  });
+  var range = periodRange('monthly');
+  return order.map(function(id){
+    var p = per[id];
+    p.need = roundMoney(p.need); p.bal = roundMoney(computeAccountBalance(p.acc));
+    p.short = roundMoney(Math.max(0, p.need - p.bal));
+    if (p.short){
+      /* suggest moving from the account with the most money to spare after its own payments */
+      var best = null, bestSpare = -Infinity;
+      state.accounts.forEach(function(a){
+        if (isCard(a) || a.id===id) return;
+        var spare = computeAccountBalance(a) - (per[a.id] ? per[a.id].need : 0);
+        if (spare > bestSpare){ bestSpare = spare; best = a; }
+      });
+      p.from = best;
+    } else {
+      p.ready = state.transactions.some(function(t){ return t.type==='transfer' && t.destinationAccountId===id && inRange(t.date, range); });
+    }
+    return p;
+  });
+}
+function fundingEl(compact){
+  var wrap = document.createElement('div'); wrap.className = 'funding';
+  fundingNeeds().forEach(function(p, i){
+    var n = p.items.length, plural = n===1 ? '1 payment' : n+' payments';
+    if (p.short){
+      var sec = document.createElement('section'); sec.className = 'move-card';
+      var hid = 'mvH'+(compact ? 'c' : 'p')+i; sec.setAttribute('aria-labelledby', hid);
+      sec.innerHTML = '<h3 id="'+hid+'"><span aria-hidden="true">⇄</span> Move money</h3>'+
+        '<p>'+esc(p.acc.name)+' needs <strong>'+moneySmart(p.need)+'</strong> for '+plural+' this month. It has '+signedMoney(p.bal)+'.</p>'+
+        (compact ? '' : '<ul>'+p.items.map(function(it){ return '<li><span>'+esc(it.bill.name)+' · '+esc(itemDue(it))+'</span><span class="amount">'+moneySmart(it.amount)+'</span></li>'; }).join('')+'</ul>');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'move-btn';
+      b.textContent = 'Move '+moneySmart(p.short)+(p.from ? ' from '+p.from.name : '')+' → '+p.acc.name;
+      b.addEventListener('click', function(){ openMoveMoney(p); });
+      sec.appendChild(b); wrap.appendChild(sec);
+    } else if (p.ready && !compact){
+      var r = document.createElement('div'); r.className = 'ready-card';
+      r.innerHTML = '<span class="ok" aria-hidden="true">✓</span><div><div class="t">'+esc(p.acc.name)+' is ready</div>'+
+        '<div class="s">'+moneySmart(p.need)+' set aside for '+plural+' this month</div></div>';
+      wrap.appendChild(r);
+    }
+  });
+  return wrap;
+}
+function openMoveMoney(p){
+  openTxnForm('transfer');
+  document.getElementById('formTitle').textContent = 'Move money to '+p.acc.name;
+  document.getElementById('f_amount').value = roundMoney(p.short);
+  if (p.from) document.getElementById('f_fromAcct').value = p.from.id;
+  document.getElementById('f_toAcct').value = p.acc.id;
+  document.getElementById('f_note').value = 'For '+p.items.map(function(it){ return it.bill.name; }).join(', ');
+  document.getElementById('f_submitBtn').textContent = 'Save transfer · '+moneySmart(p.short);
+}
+
+/* --- card EMIs: added to the card by themselves on the due date (when the app opens) --- */
+function runAutoPayments(silent){
+  var added = [], today = todayDate(), ck = mIdx(curKey());
+  payBills().forEach(function(b){
+    if (!isAuto(b) || !b.startMonth) return;
+    for (var i=mIdx(b.startMonth); i<=ck; i+=(Number(b.every)||1)){
+      var key = keyOf(i), occ = billOccurrence(b, key);
+      if (!occ || occ.due > today) continue;
+      if ((b.skips||[]).indexOf(key) > -1 || billTxn(b, key)) continue;
+      var id = 'auto-'+b.id+'-'+key;   // same id on every device, so sync never doubles it
+      if (state.transactions.some(function(t){ return t.id===id; })) continue;
+      state.transactions.push({ id:id, createdAt:Date.now(), type:'expense', amount:roundMoney(billAmount(b)),
+        date:isoOf(occ.due), time:'', note:b.name, categoryId:b.categoryId||null,
+        sourceAccountId:b.accountId, billId:b.id, billCycle:key, auto:true });
+      added.push(b);
+    }
+  });
+  if (added.length){
+    saveState();
+    if (!silent) showToast(added.length===1 ? added[0].name+' added to '+(accountById(added[0].accountId)||{}).name : added.length+' card EMIs added to your cards');
+  }
+  return added.length;
+}
+/* Removing an added card EMI means "not this month": remember it so it isn't added again. */
+function afterBillTxnRemoved(t){
+  var b = t && t.billId ? billById(t.billId) : null;
+  if (b && isAuto(b)){ b.skips = b.skips || []; if (b.skips.indexOf(t.billCycle) < 0) b.skips.push(t.billCycle); }
+}
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState==='visible' && state){ runAutoPayments(); refreshAll(); }
+});
+
+/* --- reminder badge: payments due today or overdue, plus accounts that need money moved --- */
 function renderBillsBadge(){
   var n = monthItems(curKey()).filter(function(it){
-    if (it.income || it.status==='paid' || it.status==='skipped') return false;
+    if (it.auto || it.status==='paid' || it.status==='skipped') return false;
     return it.days <= 0;
   }).length;
+  var moves = fundingNeeds().filter(function(p){ return p.short > 0; }).length;
+  var total = n + moves;
   var badge = document.getElementById('billsBadge'), nav = document.getElementById('navBills');
-  badge.hidden = !n; badge.textContent = n || '';
-  nav.setAttribute('aria-label', n ? 'Bills, '+n+' due today or overdue' : 'Bills');
-  try { if (navigator.setAppBadge){ if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){}
+  badge.hidden = !total; badge.textContent = total || '';
+  var parts = [];
+  if (n) parts.push(n+' due today or overdue');
+  if (moves) parts.push(moves===1 ? 'money to move' : moves+' money moves');
+  nav.setAttribute('aria-label', total ? 'Payments, '+parts.join(', ') : 'Payments');
+  try { if (navigator.setAppBadge){ if (total) navigator.setAppBadge(total); else navigator.clearAppBadge(); } } catch(e){}
 }
 
 /* --- Activity card --- */
 function renderBillsCard(){
   var wrap = document.getElementById('billsCardWrap'); if (!wrap) return;
   renderBillsBadge();
-  var key = curKey(), items = monthItems(key).filter(function(i){ return !i.income; });
+  var key = curKey(), items = monthItems(key);
   wrap.innerHTML = '';
   var card = document.createElement('section');
   card.className = 'card bills-card'; card.setAttribute('aria-labelledby', 'billsCardH');
   if (!items.length && !payBills().length){
-    card.innerHTML = '<div class="bc-top"><h3 id="billsCardH">Monthly bills</h3></div>'+
-      '<p class="bc-empty">Add rent, EMI and other payments you make every month. Passbook lists them each month so none get missed.</p>';
+    card.innerHTML = '<div class="bc-top"><h3 id="billsCardH">Monthly payments</h3></div>'+
+      '<p class="bc-empty">Add rent, EMI, chitty, savings or anything you pay on a schedule. Passbook reminds you on the day and tells you when to move money.</p>';
     var add = document.createElement('button'); add.type = 'button'; add.className = 'pay-btn';
-    add.textContent = 'Add bills'; add.style.cssText = 'margin:10px 0 0;';
+    add.textContent = 'Add payments'; add.style.cssText = 'margin:10px 0 0;';
     add.addEventListener('click', function(){ openBillForm(); });
     card.appendChild(add); wrap.appendChild(card); return;
   }
   var s = billSummary(items), pct = s.count ? Math.round(s.paidCount/s.count*100) : 0;
-  card.innerHTML = '<div class="bc-top"><h3 id="billsCardH">Bills · '+monthName(key)+'</h3>'+
-    '<button type="button" class="bc-link">See all bills</button></div>'+
+  card.innerHTML = '<div class="bc-top"><h3 id="billsCardH">Payments · '+monthName(key)+'</h3>'+
+    '<button type="button" class="bc-link">See all</button></div>'+
     '<div class="bc-amt"><div><div class="big amount">'+moneySmart(s.left)+'</div><div class="s">left to pay of '+moneySmart(s.total)+'</div></div>'+
-    '<div class="bc-count">'+s.paidCount+' of '+s.count+' paid</div></div>'+
-    '<div class="prog" role="img" aria-label="'+s.paidCount+' of '+s.count+' bills paid"><span style="width:'+pct+'%;"></span></div>';
+    '<div class="bc-count">'+s.paidCount+' of '+s.count+' done</div></div>'+
+    '<div class="prog" role="img" aria-label="'+s.paidCount+' of '+s.count+' payments done"><span style="width:'+pct+'%;"></span></div>';
   card.querySelector('.bc-link').addEventListener('click', function(){ billsView = curKey(); goto('bills'); });
-  var open = items.filter(function(i){ return i.status!=='paid' && i.status!=='skipped'; });
+  card.appendChild(fundingEl(true));
+  var open = items.filter(function(i){ return i.status!=='paid' && i.status!=='skipped' && i.status!=='auto'; });
   if (!open.length){
     var p = document.createElement('p'); p.className = 'bc-done';
-    p.textContent = items.length ? 'All bills for '+monthName(key)+' are done ✓' : 'No bills due in '+monthName(key)+'.';
+    p.textContent = s.count ? 'All payments for '+monthName(key)+' are done ✓' : 'Nothing to pay in '+monthName(key)+'.';
     card.appendChild(p);
   } else {
     var ul = document.createElement('ul'); ul.className = 'bill-list';
@@ -2894,17 +3043,19 @@ function renderBillsCard(){
   wrap.appendChild(card);
 }
 
-/* --- Bills screen --- */
+/* --- Payments screen --- */
 var billsView = curKey();
 document.getElementById('billsPrev').addEventListener('click', function(){ billsView = keyOf(mIdx(billsView)-1); renderBills(); });
 document.getElementById('billsNext').addEventListener('click', function(){ billsView = keyOf(mIdx(billsView)+1); renderBills(); });
 document.getElementById('addBillBtn').addEventListener('click', function(){ openBillForm(); });
 
 function billSchedule(b){
-  var t = BILL_EVERY[b.every] || 'Every month';
-  t += ' · '+ordinal(Number(b.dueDay));
+  var t = (BILL_EVERY[b.every] || 'Every month')+' · '+dueRule(b);
   if (b.endType==='count'){ var last = billLastKey(b); if (last) t += ' · ends '+monthLabel(last); }
   else if (b.endType==='date' && b.endDate) t += ' · until '+formatDateShort(b.endDate);
+  var from = accountById(b.accountId);
+  if (isMove(b)){ var to = accountById(b.toAccountId); t += ' · '+(from ? from.name : '?')+' → '+(to ? to.name : '?'); }
+  else if (isAuto(b)) t += ' · added to '+(from ? from.name : 'card')+' automatically';
   return t;
 }
 function renderBills(){
@@ -2912,48 +3063,47 @@ function renderBills(){
   title.textContent = monthLabel(billsView);
   var body = document.getElementById('billsBody'); body.innerHTML = '';
   if (!payBills().length && !hasCards()){
-    body.innerHTML = '<div class="empty-state"><div class="em">🧾</div><div class="t">No monthly bills yet</div>'+
-      '<div class="s">Add rent, EMI, school fees or any payment you make on a schedule.</div></div>';
+    body.innerHTML = '<div class="empty-state"><div class="em">🧾</div><div class="t">No payments yet</div>'+
+      '<div class="s">Add rent, EMI, chitty, savings or any payment you make on a schedule.</div></div>';
     return;
   }
-  var items = monthItems(billsView);
-  var exp = items.filter(function(i){ return !i.income; }), inc = items.filter(function(i){ return i.income; });
-  var s = billSummary(exp), pct = s.count ? Math.round(s.paidCount/s.count*100) : 0;
+  var items = monthItems(billsView), s = billSummary(items), pct = s.count ? Math.round(s.paidCount/s.count*100) : 0;
   var hero = document.createElement('div'); hero.className = 'bills-hero';
   hero.innerHTML = '<div class="l">Left to pay in '+monthName(billsView)+'</div>'+
     '<div class="big amount">'+moneySmart(s.left)+'</div>'+
-    '<div class="prog" role="img" aria-label="'+s.paidCount+' of '+s.count+' bills paid"><span style="width:'+pct+'%;"></span></div>'+
-    '<div class="r"><span>'+s.paidCount+' of '+s.count+' paid</span><span>Total '+moneySmart(s.total)+'</span></div>';
+    '<div class="prog" role="img" aria-label="'+s.paidCount+' of '+s.count+' payments done"><span style="width:'+pct+'%;"></span></div>'+
+    '<div class="r"><span>'+s.paidCount+' of '+s.count+' done</span><span>Total '+moneySmart(s.total)+'</span></div>';
   body.appendChild(hero);
+  if (billsView===curKey()) body.appendChild(fundingEl(false));
 
   var groups = [
     ['overdue', 'Overdue', 'g-overdue'], ['soon', 'Due in the next 7 days', 'g-soon'],
-    ['later', 'Later in '+monthName(billsView), ''], ['paid', 'Paid', 'g-paid'], ['skipped', 'Skipped', '']
+    ['later', 'Later in '+monthName(billsView), ''], ['auto', 'Card EMIs · added automatically', ''],
+    ['paid', 'Done', 'g-paid'], ['skipped', 'Skipped', '']
   ];
   groups.forEach(function(g){
-    var list = exp.filter(function(i){ return i.status===g[0]; });
+    var list = items.filter(function(i){ return i.status===g[0]; });
     if (list.length) body.appendChild(billGroupEl(g[1]+' · '+list.length, g[2], list));
   });
-  if (inc.length) body.appendChild(billGroupEl('Income · '+inc.length, '', inc));
   if (!items.length){
     var e = document.createElement('div'); e.className = 'empty-state'; e.style.padding = '26px 10px';
     e.innerHTML = '<div class="s">Nothing due in '+monthLabel(billsView)+'.</div>';
     body.appendChild(e);
   }
 
-  /* every repeating bill, so yearly ones can be edited in any month */
+  /* every repeating payment, so yearly ones can be edited in any month */
   var all = payBills();
   if (all.length){
     var sec = document.createElement('section'); sec.className = 'bill-group';
-    sec.innerHTML = '<h3>All repeating bills · '+all.length+'</h3>';
+    sec.innerHTML = '<h3>All repeating payments · '+all.length+'</h3>';
     var ul = document.createElement('ul'); ul.className = 'bill-list';
     all.sort(function(a, b){ return a.name.localeCompare(b.name); }).forEach(function(b){
       var li = document.createElement('li'); li.className = 'bill-row';
       var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'bill-main';
-      eb.innerHTML = '<span class="bill-ic" aria-hidden="true">'+findCat(b.categoryId, false).icon+'</span>'+
+      eb.innerHTML = '<span class="bill-ic'+(isAuto(b) ? ' card' : '')+'" aria-hidden="true">'+(isMove(b) ? '⇄' : findCat(b.categoryId, false).icon)+'</span>'+
         '<span class="bill-mid"><span class="top"><span class="n">'+esc(b.name)+'</span><span class="bill-amt">'+(b.variable ? '≈ ' : '')+moneySmart(billAmount(b))+'</span></span>'+
         '<span class="m">'+esc(billSchedule(b))+'</span></span>'+
-        '<span class="sr-only">, edit bill</span><span class="bill-chev" aria-hidden="true">›</span>';
+        '<span class="sr-only">, edit</span><span class="bill-chev" aria-hidden="true">›</span>';
       eb.addEventListener('click', function(){ openBillForm(b); });
       li.appendChild(eb); ul.appendChild(li);
     });
@@ -2969,86 +3119,91 @@ function billGroupEl(title, cls, list){
   return sec;
 }
 
-/* --- pay / skip sheet --- */
+/* --- pay / move / skip sheet --- */
 var bpBillId = null, bpKey = null;
+function fillAcctSelect(sel, list, value, withBal){
+  sel.innerHTML = '';
+  list.forEach(function(a){
+    var o = document.createElement('option'); o.value = a.id;
+    o.textContent = acctOptionLabel(a)+(withBal && !isCard(a) ? ' — '+signedMoney(computeAccountBalance(a)) : '');
+    sel.appendChild(o);
+  });
+  sel.value = value || '';
+  if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0;
+}
 function openBillPay(billId, key){
   var b = billById(billId); if (!b) return;
   bpBillId = billId; bpKey = key;
-  var inc = b.kind==='income', occ = billOccurrence(b, key);
-  document.getElementById('bpTitle').textContent = (inc ? 'Receive ' : 'Pay ')+b.name;
-  var sub = monthLabel(key);
+  var mv = isMove(b), occ = billOccurrence(b, key);
+  var to = accountById(b.toAccountId);
+  document.getElementById('bpTitle').textContent = mv ? 'Move to '+(to ? to.name : 'account') : 'Pay '+b.name;
+  var sub = (mv ? b.name+' · ' : '')+monthLabel(key);
   if (occ){
-    var d = daysUntil(occ.due);
-    sub += ' · '+(d < 0 ? 'was due '+shortDate(occ.due) : 'due '+shortDate(occ.due)+' ('+relDays(d)+')');
+    var d = daysUntil(occ.due), dd = b.dueType==='day' ? dayDate(occ.due) : shortDate(occ.due);
+    sub += ' · '+(d < 0 ? 'was due '+dd : 'due '+(d===0 ? 'today, '+dd : dd+' ('+relDays(d)+')'));
     if (occ.num) sub += ' · payment '+occ.num+' of '+b.total;
   }
   document.getElementById('bpSub').textContent = sub;
   document.getElementById('bp_amount').value = roundMoney(billAmount(b)) || '';
-  document.getElementById('bp_fromLabel').textContent = inc ? 'Received in' : 'Pay from';
-  document.getElementById('bp_dateLabel').textContent = inc ? 'Received on' : 'Paid on';
-  var sel = document.getElementById('bp_from'); sel.innerHTML = '';
-  state.accounts.filter(function(a){ return !inc || !isCard(a); }).forEach(function(a){
-    var o = document.createElement('option'); o.value = a.id;
-    o.textContent = acctOptionLabel(a)+(isCard(a) ? '' : ' — '+signedMoney(computeAccountBalance(a)));
-    sel.appendChild(o);
-  });
-  sel.value = b.accountId; if (sel.value !== b.accountId && sel.options.length) sel.selectedIndex = 0;
+  document.getElementById('bp_fromLabel').textContent = mv ? 'From' : 'Pay from';
+  document.getElementById('bp_dateLabel').textContent = mv ? 'Moved on' : 'Paid on';
+  fillAcctSelect(document.getElementById('bp_from'), state.accounts.filter(function(a){ return !mv || !isCard(a); }), b.accountId, true);
+  document.getElementById('bp_toWrap').hidden = !mv;
+  if (mv) fillAcctSelect(document.getElementById('bp_to'), state.accounts.filter(function(a){ return !isCard(a); }), b.toAccountId, true);
   document.getElementById('bp_date').value = todayISO();
   document.getElementById('bp_error').textContent = '';
-  document.getElementById('bp_skip').textContent = inc ? 'Skip this month' : 'Skip this payment';
   updateBpImpact();
   openOv('ovBillPay');
 }
 function updateBpImpact(){
   var b = billById(bpBillId); if (!b) return;
-  var inc = b.kind==='income';
+  var mv = isMove(b);
   var amt = roundMoney(parseFloat(document.getElementById('bp_amount').value) || 0);
   var from = accountById(document.getElementById('bp_from').value);
+  var to = mv ? accountById(document.getElementById('bp_to').value) : null;
+  function balRow(a, delta){
+    var bal = computeAccountBalance(a);
+    if (isCard(a)) return '<div class="r"><span class="k">'+esc(a.name)+'</span><span class="v">Due '+money(Math.max(0, -bal))+' → Due '+money(Math.max(0, -bal-delta))+'</span></div>';
+    return '<div class="r"><span class="k">'+esc(a.name)+'</span><span class="v">'+signedMoney(bal)+' → '+signedMoney(bal+delta)+'</span></div>';
+  }
   var rows = '';
-  if (from){
-    var bal = computeAccountBalance(from);
-    if (isCard(from)) rows += '<div class="r"><span class="k">'+esc(from.name)+'</span><span class="v">Due '+money(Math.max(0, -bal))+' → Due '+money(Math.max(0, -bal+amt))+'</span></div>';
-    else rows += '<div class="r"><span class="k">'+esc(from.name)+'</span><span class="v">'+signedMoney(bal)+' → '+signedMoney(inc ? bal+amt : bal-amt)+'</span></div>';
+  if (from) rows += balRow(from, -amt);
+  if (to) rows += balRow(to, amt);
+  if (bpKey <= curKey()){
+    var s = billSummary(monthItems(curKey()));
+    rows += '<div class="r"><span class="k">Left to pay this month</span><span class="v">'+moneySmart(s.left)+' → '+moneySmart(Math.max(0, roundMoney(s.left-amt)))+'</span></div>';
   }
-  if (!inc && bpKey <= curKey()){
-    var s = billSummary(monthItems(curKey()).filter(function(i){ return !i.income; }));
-    rows += '<div class="r"><span class="k">Bills left this month</span><span class="v">'+moneySmart(s.left)+' → '+moneySmart(Math.max(0, roundMoney(s.left-amt)))+'</span></div>';
-  }
-  rows += '<div class="r"><span class="k">Saved to Activity as</span><span>'+(inc ? 'Income' : 'Expense')+' · '+esc(findCat(b.categoryId, inc).name)+'</span></div>';
+  rows += '<div class="r"><span class="k">Saved to Activity as</span><span>'+(mv ? 'Transfer, not an expense' : 'Expense · '+esc(findCat(b.categoryId, false).name))+'</span></div>';
   document.getElementById('bp_impact').innerHTML = rows;
-  document.getElementById('bp_submit').textContent = (inc ? 'Mark as received' : 'Mark as paid')+(amt > 0 ? ' · '+moneySmart(amt) : '');
+  document.getElementById('bp_submit').textContent = (mv ? 'Mark as done' : 'Mark as paid')+(amt > 0 ? ' · '+moneySmart(amt) : '');
 }
+['bp_from','bp_to'].forEach(function(id){ document.getElementById(id).addEventListener('change', updateBpImpact); });
 document.getElementById('bp_amount').addEventListener('input', function(){ document.getElementById('bp_error').textContent = ''; updateBpImpact(); });
-document.getElementById('bp_from').addEventListener('change', updateBpImpact);
 document.getElementById('bpForm').addEventListener('submit', function(e){
   e.preventDefault();
   var b = billById(bpBillId); if (!b) return;
-  var err = document.getElementById('bp_error');
+  var err = document.getElementById('bp_error'), mv = isMove(b);
   var amt = roundMoney(parseFloat(document.getElementById('bp_amount').value) || 0);
-  var from = document.getElementById('bp_from').value;
+  var from = document.getElementById('bp_from').value, to = mv ? document.getElementById('bp_to').value : null;
   if (!(amt > 0)){ err.textContent = 'Enter an amount more than ₹0.'; document.getElementById('bp_amount').focus(); return; }
   if (!from){ err.textContent = 'Add an account first.'; return; }
-  if (billTxn(b, bpKey)){ err.textContent = 'This one is already marked as paid.'; return; }
-  var inc = b.kind==='income';
-  var t = { id: uid(), createdAt: Date.now(), type: inc ? 'income' : 'expense', amount: amt,
+  if (mv && (!to || to===from)){ err.textContent = 'Choose two different accounts.'; document.getElementById('bp_to').focus(); return; }
+  if (billTxn(b, bpKey)){ err.textContent = 'This one is already done.'; return; }
+  var t = { id: uid(), createdAt: Date.now(), type: mv ? 'transfer' : 'expense', amount: amt,
     date: document.getElementById('bp_date').value || todayISO(), time: nowTime(), note: b.name,
-    categoryId: b.categoryId || null, billId: b.id, billCycle: bpKey };
-  if (inc) t.destinationAccountId = from; else t.sourceAccountId = from;
+    sourceAccountId: from, billId: b.id, billCycle: bpKey };
+  if (mv) t.destinationAccountId = to; else t.categoryId = b.categoryId || null;
   state.transactions.push(t);
   b.skips = (b.skips||[]).filter(function(k){ return k !== bpKey; });
   saveState();
   closeOv('ovBillPay');
   refreshAll();
-  showToast(b.name+(inc ? ' marked as received' : ' marked as paid'));
+  showToast(b.name+(mv ? ' done' : ' marked as paid'));
 });
 document.getElementById('bp_skip').addEventListener('click', function(){
   var b = billById(bpBillId); if (!b) return;
-  b.skips = b.skips || [];
-  if (b.skips.indexOf(bpKey) < 0) b.skips.push(bpKey);
-  saveState();
   closeOv('ovBillPay');
-  refreshAll();
-  showToast(b.name+' skipped for '+monthName(bpKey));
+  skipBill(b, bpKey);
 });
 document.getElementById('bp_edit').addEventListener('click', function(){
   var b = billById(bpBillId); if (!b) return;
@@ -3056,23 +3211,30 @@ document.getElementById('bp_edit').addEventListener('click', function(){
   openBillForm(b);
 });
 function undoBillPaid(it){
-  var inc = it.income, name = itemName(it), t = it.txn;
-  confirmDialog('Mark '+name+' as not '+(inc ? 'received' : 'paid')+'?',
-    'This deletes the '+moneySmart(t.amount)+' '+(inc ? 'income' : 'expense')+' saved on '+formatDateLong(t.date)+' from Activity.',
-    function(){
-      state.transactions = state.transactions.filter(function(x){ return x.id !== t.id; });
-      saveState(); refreshAll();
-      showToast(name+' is unpaid again');
-    });
+  var name = itemName(it), t = it.txn, title, body;
+  if (it.auto){
+    title = 'Remove '+name+' for '+monthName(it.key)+'?';
+    body = 'This deletes the '+moneySmart(t.amount)+' added to the card on '+formatDateLong(t.date)+'. It won\'t be added again this month.';
+  } else {
+    var w = it.move ? 'done' : 'paid';
+    title = 'Mark '+name+' as not '+w+'?';
+    body = 'This deletes the '+moneySmart(t.amount)+' '+(it.move ? 'transfer' : 'expense')+' saved on '+formatDateLong(t.date)+' from Activity.';
+  }
+  confirmDialog(title, body, function(){
+    state.transactions = state.transactions.filter(function(x){ return x.id !== t.id; });
+    afterBillTxnRemoved(t);
+    saveState(); refreshAll();
+    showToast(it.auto ? name+' removed for '+monthName(it.key) : name+' is due again');
+  });
 }
 function undoBillSkip(it){
   var b = it.bill;
   b.skips = (b.skips||[]).filter(function(k){ return k !== it.key; });
-  saveState(); refreshAll();
+  saveState(); runAutoPayments(true); refreshAll();
   showToast('Skip undone for '+b.name);
 }
 
-/* --- add / edit bill sheet --- */
+/* --- add / edit payment sheet --- */
 var editingBillId = null;
 (function(){
   var sel = document.getElementById('b_dueDay');
@@ -3080,26 +3242,29 @@ var editingBillId = null;
 })();
 function radioVal(name){ var r = document.querySelector('input[name="'+name+'"]:checked'); return r ? r.value : null; }
 function setRadio(name, val){ document.querySelectorAll('input[name="'+name+'"]').forEach(function(r){ r.checked = r.value===String(val); }); }
-function fillBillKindFields(selCat, selAcc){
-  var inc = false;
-  var catSel = document.getElementById('b_category'), prevCat = selCat || catSel.value;
+function fillBillFormAccounts(selAcc, selTo){
+  var mv = radioVal('b_action')==='move';
+  var accSel = document.getElementById('b_account'), toSel = document.getElementById('b_to');
+  var prevAcc = selAcc || accSel.value, prevTo = selTo || toSel.value;
+  fillAcctSelect(accSel, state.accounts.filter(function(a){ return !mv || !isCard(a); }), prevAcc, false);
+  if (accSel.value !== prevAcc){
+    var bank = state.accounts.find(function(a){ return a.type==='bank'; });
+    if (bank) accSel.value = bank.id;
+  }
+  fillAcctSelect(toSel, state.accounts.filter(function(a){ return !isCard(a) && a.id !== accSel.value; }), prevTo, false);
+  document.getElementById('b_categoryWrap').hidden = mv;
+  document.getElementById('b_toWrap').hidden = !mv;
+  document.getElementById('b_accountLabel').textContent = mv ? 'From' : 'Pay from';
+  document.getElementById('b_autoWrap').hidden = mv || !isCard(accountById(accSel.value));
+}
+function fillBillCategories(selCat){
+  var catSel = document.getElementById('b_category');
   catSel.innerHTML = '';
-  (inc ? state.incomeCategories : state.expenseCategories).forEach(function(c){
+  state.expenseCategories.forEach(function(c){
     var o = document.createElement('option'); o.value = c.id; o.textContent = c.icon+'  '+c.name; catSel.appendChild(o);
   });
-  catSel.value = prevCat; if (catSel.selectedIndex < 0 && catSel.options.length) catSel.selectedIndex = 0;
-  var accSel = document.getElementById('b_account'), prevAcc = selAcc || accSel.value;
-  accSel.innerHTML = '';
-  state.accounts.filter(function(a){ return !inc || !isCard(a); }).forEach(function(a){
-    var o = document.createElement('option'); o.value = a.id; o.textContent = acctOptionLabel(a); accSel.appendChild(o);
-  });
-  accSel.value = prevAcc;
-  if (accSel.selectedIndex < 0){
-    var bank = state.accounts.find(function(a){ return a.type==='bank'; });
-    if (bank) accSel.value = bank.id; else if (accSel.options.length) accSel.selectedIndex = 0;
-  }
-  document.getElementById('b_accountLabel').textContent = inc ? 'Usually received in' : 'Usually paid from';
-  document.getElementById('b_name').placeholder = inc ? 'e.g. Salary' : 'e.g. Rent, Home loan EMI';
+  catSel.value = selCat || '';
+  if (catSel.selectedIndex < 0 && catSel.options.length) catSel.selectedIndex = 0;
 }
 function fillStartOptions(cur){
   var sel = document.getElementById('b_start'), k = mIdx(curKey());
@@ -3111,17 +3276,49 @@ function fillStartOptions(cur){
     sel.appendChild(o);
   }
   sel.value = cur || keyOf(k);
-  if (sel.value !== (cur || keyOf(k))) sel.selectedIndex = 0;
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+}
+function formBill(){
+  var orig = editingBillId ? billById(editingBillId) : null;
+  return {
+    dueType: radioVal('b_dueType') || 'date', dueDay: Number(document.getElementById('b_dueDay').value),
+    weekNum: Number(document.getElementById('b_weekNum').value), weekday: Number(document.getElementById('b_weekday').value),
+    every: Number(document.getElementById('b_every').value) || 1, startMonth: document.getElementById('b_start').value,
+    endType: radioVal('b_end') || 'never',
+    total: parseInt(document.getElementById('b_total').value, 10), paidBefore: parseInt(document.getElementById('b_paidBefore').value, 10) || 0,
+    endDate: document.getElementById('b_endDate').value, skips: orig ? (orig.skips||[]) : []
+  };
+}
+function updateDueUI(){
+  var day = radioVal('b_dueType')==='day';
+  document.getElementById('b_dayRow').hidden = !day;
+  document.getElementById('b_dateRow').hidden = day;
+  /* the next three dates, so "2nd Sunday" is easy to check */
+  var b = formBill(), today = todayDate(), dates = [], k = Math.max(mIdx(b.startMonth), mIdx(curKey()));
+  if (b.endType==='count' && !(b.total > 0)) b.endType = 'never';
+  for (var g=0; g<40 && dates.length<3; g++, k++){
+    var occ = billOccurrence(b, keyOf(k));
+    if (occ && occ.due >= today) dates.push(day ? dayDate(occ.due) : shortDate(occ.due));
+  }
+  var hint = dates.length ? 'Next: '+dates.join(', ') : '';
+  if (!day && b.dueDay > 28) hint += (hint ? ' · ' : '')+'In shorter months it moves to the last day.';
+  document.getElementById('b_dueHint').textContent = hint;
 }
 function openBillForm(existing){
   editingBillId = existing ? existing.id : null;
-  document.getElementById('billFormTitle').textContent = existing ? 'Edit '+existing.name : 'Add monthly bill';
-  document.getElementById('b_category').innerHTML = ''; document.getElementById('b_account').innerHTML = '';
-  fillBillKindFields(existing && existing.categoryId, existing && existing.accountId);
+  document.getElementById('billFormTitle').textContent = existing ? 'Edit '+existing.name : 'Add payment';
+  setRadio('b_action', existing && isMove(existing) ? 'move' : 'spend');
+  document.getElementById('b_account').innerHTML = ''; document.getElementById('b_to').innerHTML = '';
+  fillBillCategories(existing && existing.categoryId);
+  fillBillFormAccounts(existing && existing.accountId, existing && existing.toAccountId);
+  document.getElementById('b_auto').checked = !!(existing && existing.auto);
   document.getElementById('b_name').value = existing ? existing.name : '';
   document.getElementById('b_amount').value = existing ? existing.amount : '';
   document.getElementById('b_variable').checked = !!(existing && existing.variable);
-  document.getElementById('b_dueDay').value = String(existing ? existing.dueDay : todayDate().getDate());
+  setRadio('b_dueType', existing && existing.dueType==='day' ? 'day' : 'date');
+  document.getElementById('b_dueDay').value = String(existing && existing.dueDay ? existing.dueDay : todayDate().getDate());
+  document.getElementById('b_weekNum').value = String(existing && existing.weekNum ? existing.weekNum : 2);
+  document.getElementById('b_weekday').value = String(existing && existing.weekday != null ? existing.weekday : 0);
   document.getElementById('b_every').value = String(existing ? (existing.every||1) : 1);
   fillStartOptions(existing && existing.startMonth);
   setRadio('b_end', existing ? (existing.endType||'never') : 'never');
@@ -3130,8 +3327,8 @@ function openBillForm(existing){
   document.getElementById('b_endDate').value = existing && existing.endDate ? existing.endDate : '';
   document.getElementById('b_error').textContent = '';
   document.getElementById('b_delete').hidden = !existing;
-  document.getElementById('b_submit').textContent = existing ? 'Save changes' : 'Save bill';
-  toggleEndBoxes(); updateCountHint();
+  document.getElementById('b_submit').textContent = existing ? 'Save changes' : 'Save payment';
+  toggleEndBoxes(); updateCountHint(); updateDueUI();
   openOv('ovBill');
   document.getElementById('b_name').focus();
 }
@@ -3142,117 +3339,78 @@ function toggleEndBoxes(){
 }
 function updateCountHint(){
   var hint = document.getElementById('b_countHint');
-  var total = parseInt(document.getElementById('b_total').value, 10);
-  var paid = parseInt(document.getElementById('b_paidBefore').value, 10) || 0;
-  if (!(total > 0)){ hint.textContent = ''; return; }
-  if (paid >= total){ hint.textContent = '"Already paid" must be less than total payments.'; return; }
-  var orig = editingBillId ? billById(editingBillId) : null;
-  var tmp = { startMonth: document.getElementById('b_start').value, every: Number(document.getElementById('b_every').value),
-    total: total, paidBefore: paid, skips: orig ? (orig.skips||[]) : [] };
-  var last = billLastKey(tmp);
-  hint.textContent = monthLabel(tmp.startMonth)+' is payment '+(paid+1)+' of '+total+(last ? ' · last one '+monthLabel(last) : '')+'.';
+  var b = formBill();
+  if (!(b.total > 0)){ hint.textContent = ''; return; }
+  if (b.paidBefore >= b.total){ hint.textContent = '"Already paid" must be less than total payments.'; return; }
+  var last = billLastKey(b);
+  hint.textContent = monthLabel(b.startMonth)+' is payment '+(b.paidBefore+1)+' of '+b.total+(last ? ' · last one '+monthLabel(last) : '')+'.';
 }
-document.querySelectorAll('input[name="b_end"]').forEach(function(r){ r.addEventListener('change', function(){ toggleEndBoxes(); updateCountHint(); }); });
-['b_total','b_paidBefore'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateCountHint); });
-['b_start','b_every'].forEach(function(id){ document.getElementById(id).addEventListener('change', updateCountHint); });
+document.querySelectorAll('input[name="b_action"]').forEach(function(r){ r.addEventListener('change', function(){ fillBillFormAccounts(); }); });
+document.getElementById('b_account').addEventListener('change', function(){ fillBillFormAccounts(); });
+document.querySelectorAll('input[name="b_dueType"]').forEach(function(r){ r.addEventListener('change', updateDueUI); });
+document.querySelectorAll('input[name="b_end"]').forEach(function(r){ r.addEventListener('change', function(){ toggleEndBoxes(); updateCountHint(); updateDueUI(); }); });
+['b_total','b_paidBefore'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ updateCountHint(); updateDueUI(); }); });
+['b_start','b_every','b_dueDay','b_weekNum','b_weekday','b_endDate'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ updateCountHint(); updateDueUI(); }); });
 document.getElementById('billForm').addEventListener('submit', function(e){
   e.preventDefault();
   var err = document.getElementById('b_error');
   function fail(msg, id){ err.textContent = msg; if (id) document.getElementById(id).focus(); }
   var name = document.getElementById('b_name').value.trim();
   var amount = roundMoney(parseFloat(document.getElementById('b_amount').value) || 0);
-  var endType = radioVal('b_end') || 'never';
-  if (!name) return fail('Enter a name for this bill.', 'b_name');
+  var mv = radioVal('b_action')==='move';
+  var accountId = document.getElementById('b_account').value || null;
+  var toAccountId = mv ? (document.getElementById('b_to').value || null) : null;
+  var f = formBill();
+  if (!name) return fail('Enter a name for this payment.', 'b_name');
   if (!(amount > 0)) return fail('Enter an amount more than ₹0.', 'b_amount');
+  if (!accountId) return fail('Add an account first.', 'b_account');
+  if (mv && (!toAccountId || toAccountId===accountId)) return fail('Choose an account to move the money to.', 'b_to');
   var total = null, paidBefore = 0, endDate = '';
-  var startMonth = document.getElementById('b_start').value, dueDay = Number(document.getElementById('b_dueDay').value);
-  if (endType==='count'){
-    total = parseInt(document.getElementById('b_total').value, 10);
-    paidBefore = parseInt(document.getElementById('b_paidBefore').value, 10) || 0;
+  if (f.endType==='count'){
+    total = f.total; paidBefore = f.paidBefore;
     if (!(total >= 1)) return fail('Enter the total number of payments.', 'b_total');
     if (paidBefore < 0 || paidBefore >= total) return fail('"Already paid" must be less than total payments.', 'b_paidBefore');
-  } else if (endType==='date'){
-    endDate = document.getElementById('b_endDate').value;
-    var first = dayInMonth(Math.floor(mIdx(startMonth)/12), mIdx(startMonth)%12, dueDay);
+  } else if (f.endType==='date'){
+    endDate = f.endDate;
+    var si = mIdx(f.startMonth), first = billDueDate(f, Math.floor(si/12), si%12);
     if (!endDate) return fail('Pick the date of the last payment.', 'b_endDate');
     if (endDate < isoOf(first)) return fail('The end date is before the first payment.', 'b_endDate');
   }
   var payload = {
-    kind: 'expense', name: name, amount: amount,
+    kind: 'expense', action: mv ? 'move' : 'spend', name: name, amount: amount,
     variable: document.getElementById('b_variable').checked,
-    categoryId: document.getElementById('b_category').value || null,
-    accountId: document.getElementById('b_account').value || null,
-    dueDay: dueDay, every: Number(document.getElementById('b_every').value) || 1,
-    startMonth: startMonth, endType: endType, total: total, paidBefore: paidBefore, endDate: endDate,
-    remindDays: 0   // reminders show on the due day
+    categoryId: mv ? null : (document.getElementById('b_category').value || null),
+    accountId: accountId, toAccountId: toAccountId,
+    auto: !mv && isCard(accountById(accountId)) && document.getElementById('b_auto').checked,
+    dueType: f.dueType, dueDay: f.dueDay, weekNum: f.weekNum, weekday: f.weekday,
+    every: f.every, startMonth: f.startMonth, endType: f.endType, total: total, paidBefore: paidBefore, endDate: endDate,
+    remindDays: 0
   };
   if (!Array.isArray(state.bills)) state.bills = [];
   if (editingBillId){
     var i = state.bills.findIndex(function(b){ return b.id===editingBillId; });
     if (i > -1) state.bills[i] = Object.assign({}, state.bills[i], payload);
-    showToast('Bill updated');
+    showToast('Payment updated');
   } else {
     payload.id = uid(); payload.createdAt = Date.now(); payload.skips = [];
     state.bills.push(payload);
-    showToast('Bill added');
+    showToast('Payment added');
   }
   saveState();
   closeOv('ovBill');
+  runAutoPayments();
   refreshAll();
 });
 document.getElementById('b_delete').addEventListener('click', function(){
   var b = billById(editingBillId); if (!b) return;
-  confirmDialog('Delete '+b.name+'?', 'It stops showing in your bills. Payments already saved stay in Activity.', function(){
+  confirmDialog('Delete '+b.name+'?', 'It stops showing in Payments. Anything already saved stays in Activity.', function(){
     state.bills = state.bills.filter(function(x){ return x.id !== b.id; });
     saveState();
     closeOv('ovBill');
     refreshAll();
-    showToast('Bill deleted');
+    showToast('Payment deleted');
   });
 });
-
-/* --- bills vs everyday spending (Analytics, follows the period chips) --- */
-var PREV_LABEL = { daily:'yesterday', weekly:'last week', monthly:'last month', yearly:'last year' };
-function prevRange(period){
-  var r = periodRange(period), s = new Date(r.start), e = new Date(r.start);
-  if (period==='daily') s.setDate(s.getDate()-1);
-  else if (period==='weekly') s.setDate(s.getDate()-7);
-  else if (period==='yearly') s.setFullYear(s.getFullYear()-1);
-  else s.setMonth(s.getMonth()-1);
-  return { start:s, end:e };
-}
-function splitTotals(range){
-  var t = { bills:0, billsN:0, everyday:0, card:0 };
-  state.transactions.forEach(function(x){
-    if (x.type!=='expense' || !inRange(x.date, range)) return;
-    var a = Number(x.amount);
-    if (x.billId){ t.bills += a; t.billsN++; }
-    else { t.everyday += a; if (isCard(accountById(x.sourceAccountId))) t.card += a; }
-  });
-  return t;
-}
-function renderSpendSplit(){
-  var wrap = document.getElementById('splitWrap'); if (!wrap) return;
-  var cur = splitTotals(periodRange(anPeriod)), prev = splitTotals(prevRange(anPeriod));
-  var total = cur.bills + cur.everyday;
-  if (!total && !prev.everyday){ wrap.innerHTML = ''; return; }
-  var wB = total ? Math.round(cur.bills/total*1000)/10 : 0, wE = total ? Math.round(cur.everyday/total*1000)/10 : 0;
-  var diff = roundMoney(cur.everyday - prev.everyday), cmp;
-  if (!prev.everyday) cmp = 'No everyday spending '+PREV_LABEL[anPeriod]+' to compare with.';
-  else if (Math.abs(diff) < 1) cmp = 'Everyday spending is the same as '+PREV_LABEL[anPeriod]+'.';
-  else cmp = 'Everyday spending is <strong class="'+(diff > 0 ? 'due-txt' : 'cr-txt')+'">'+money(Math.abs(diff))+' '+(diff > 0 ? 'more' : 'less')+'</strong> than '+PREV_LABEL[anPeriod]+' ('+money(prev.everyday)+').';
-  wrap.innerHTML = '<section class="card plan-card" aria-labelledby="splitH">'+
-    '<h3 id="splitH">Bills vs everyday spending</h3>'+
-    '<div class="plan-bar" role="img" aria-label="Bills '+money(cur.bills)+', everyday spending '+money(cur.everyday)+'" style="background:var(--surface-2);">'+
-      '<span style="width:'+wB+'%; background:var(--accent);"></span><span style="width:'+wE+'%; background:var(--warn);"></span></div>'+
-    '<dl class="plan-dl">'+
-      '<div><dt><span class="sw" style="background:var(--accent);" aria-hidden="true"></span><span>Bills &amp; EMIs<small>'+cur.billsN+' paid from the Bills tab</small></span></dt><dd>'+money(cur.bills)+'</dd></div>'+
-      '<div><dt><span class="sw" style="background:var(--warn);" aria-hidden="true"></span><span>Everyday spending'+(cur.card > 0 ? '<small>incl. '+money(cur.card)+' on credit cards</small>' : '<small>Food, shopping and everything else</small>')+'</span></dt><dd>'+money(cur.everyday)+'</dd></div>'+
-      '<div><dt>Total spent</dt><dd>'+money(total)+'</dd></div>'+
-    '</dl>'+
-    '<p class="plan-next">'+cmp+'</p>'+
-  '</section>';
-}
 
 /* ---------------- password show/hide toggles ---------------- */
 document.querySelectorAll('.pw-toggle').forEach(function(btn){
@@ -3408,6 +3566,7 @@ function applyCloudState(s){
   state = Object.assign(defaultState(), s);
   if (!state.profile) state.profile = { name:'', photo:null };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+  runAutoPayments();
   applyTheme(); updateIdentity(); refreshAll(); setupHomeScreenManifest();
   document.getElementById('onboarding').style.display = state.onboarded ? 'none' : 'flex';
 }
@@ -3696,6 +3855,7 @@ function setupHomeScreenManifest(){
 /* ---------------- init ---------------- */
 state = loadState();
 ensureCashAccount();
+runAutoPayments();
 applyTheme();
 updateIdentity();
 tryInitFirebase();
