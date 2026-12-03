@@ -462,6 +462,14 @@
   .bill-amt { font-family:'Fraunces',Georgia,serif; font-size:14.5px; font-weight:600; white-space:nowrap; font-variant-numeric: tabular-nums; }
   .bill-amt.inc { color: var(--accent); }
   .bill-row .pay-btn { margin-left:0; }
+  .bill-main { display:flex; align-items:center; gap:11px; flex:1; min-width:0; background:none; border:none; padding:2px 0; margin:0; text-align:left; font:inherit; color:inherit; cursor:pointer; border-radius:8px; }
+  .bill-main .n, .bill-main .w, .bill-main .m { display:block; }
+  .bill-main .bill-mid { display:block; }
+  .bill-main .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .bill-main .top .n { flex:1; min-width:0; }
+  .bill-row { gap:8px; }
+  .bill-row .undo-btn { padding:0 11px; }
+  .bill-chev { color: var(--ink-soft); font-size:18px; flex-shrink:0; }
   .chk-btn { width:40px; height:40px; border-radius:50%; border:2px solid var(--ink-soft); background:none; color: var(--ink-soft); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; padding:0; }
   .chk-btn.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .undo-btn, .edit-btn { min-height:40px; padding:0 12px; border-radius:999px; border:1px solid var(--line); background: var(--surface); font-size:12px; font-weight:600; cursor:pointer; flex-shrink:0; }
@@ -571,7 +579,6 @@
           <div class="item"><div class="k">After paying dues</div><div class="v amount" id="homeAfterDues">₹0</div></div>
         </div>
       </div>
-      <div id="planWrap"></div>
       <div class="chip-row" id="anPeriodChips" style="margin-top:16px;">
         <button class="chip" data-p="daily">Daily</button>
         <button class="chip" data-p="weekly">Weekly</button>
@@ -586,6 +593,7 @@
         <span style="font-size:13px; color:var(--ink-soft);">Net</span>
         <span class="amount" id="anNet" style="font-size:16px; font-weight:600;">₹0</span>
       </div>
+      <div id="splitWrap"></div>
       <div class="section-h"><h2>Spending by category</h2></div>
       <div class="card">
         <div class="donut-wrap">
@@ -851,12 +859,6 @@
       <div class="grabber"></div>
       <h3 id="billFormTitle">Add monthly bill</h3>
       <form id="billForm" novalidate>
-        <fieldset class="field"><legend>This repeats as</legend>
-          <div class="opt-grid">
-            <label class="opt"><input type="radio" name="b_kind" value="expense" checked>Bill to pay</label>
-            <label class="opt"><input type="radio" name="b_kind" value="income">Income (salary)</label>
-          </div>
-        </fieldset>
         <div class="field"><label for="b_name">Name</label><input type="text" id="b_name" placeholder="e.g. Rent, Home loan EMI" required></div>
         <div class="field"><label for="b_amount">Amount (₹)</label><input type="number" inputmode="decimal" step="0.01" min="0.01" id="b_amount" class="amount-input" placeholder="0.00"></div>
         <label class="chk-line"><input type="checkbox" id="b_variable"><span>Amount changes every month<span class="hint" style="display:block; margin-top:2px;">Passbook suggests last time's amount when you pay.</span></span></label>
@@ -887,15 +889,6 @@
               <div class="field" style="margin-top:0;"><label for="b_endDate">Last payment on or before</label><input type="date" id="b_endDate"></div>
             </div>
           </div>
-        </fieldset>
-        <fieldset class="field"><legend>Remind me</legend>
-          <div class="opt-pills">
-            <label class="opt"><input type="radio" name="b_remind" value="0">On the day</label>
-            <label class="opt"><input type="radio" name="b_remind" value="1">1 day before</label>
-            <label class="opt"><input type="radio" name="b_remind" value="3" checked>3 days before</label>
-            <label class="opt"><input type="radio" name="b_remind" value="7">1 week before</label>
-          </div>
-          <div class="hint">From this day it's counted on the Bills tab badge and shown on the Activity card.</div>
         </fieldset>
         <p id="b_error" role="alert" style="color:var(--danger); font-size:12.5px; margin-top:10px;"></p>
         <button type="submit" class="btn primary" id="b_submit" style="margin-top:8px;">Save bill</button>
@@ -1965,7 +1958,7 @@ function renderAnalytics(){
   document.getElementById('homeTotalBalance').textContent = signedMoney(totalNetWorth());
   renderCardDuesSummary('homeCardDuesRow', 'homeCardDues', 'homeAfterDues');
   document.getElementById('homeCardDues').classList.remove('due-txt'); // white text on the green hero
-  renderPlan();
+  renderSpendSplit();
 
   var totals = periodTotals(anPeriod);
   document.getElementById('anIncome').textContent = money(totals.income);
@@ -2692,6 +2685,8 @@ function monthLabel(key){ var i = mIdx(key); return MONTHS[i%12]+' '+Math.floor(
 function ordinal(d){ return d+((d%10===1&&d!==11)?'st':(d%10===2&&d!==12)?'nd':(d%10===3&&d!==13)?'rd':'th'); }
 function relDays(n){ return n===0 ? 'today' : (n===1 ? 'tomorrow' : 'in '+n+' days'); }
 function billById(id){ return (state.bills||[]).find(function(b){ return b.id===id; }); }
+/* Bills to pay. Repeating income was taken out of the app; any old income entry is just hidden. */
+function payBills(){ return (state.bills||[]).filter(function(b){ return b.kind!=='income'; }); }
 
 function billOccurrence(b, key){
   if (!b || !b.startMonth || !b.dueDay) return null;
@@ -2738,7 +2733,7 @@ function billItem(b, key, carried){
    months before it, and card bills whose due date has passed, so nothing slips through. */
 function monthItems(key){
   var items = [], isCur = key===curKey(), k = mIdx(key);
-  (state.bills||[]).forEach(function(b){
+  payBills().forEach(function(b){
     var it = billItem(b, key, false); if (it) items.push(it);
     if (isCur) for (var p=k-2; p<k; p++){ var c = billItem(b, keyOf(p), true); if (c) items.push(c); }
   });
@@ -2796,45 +2791,70 @@ function billRowEl(it, compact){
   var wCls = it.status==='overdue' ? 'over' : (it.status==='soon' ? 'soon' : (it.status==='paid' ? 'paid' : ''));
   var name = itemName(it), meta = compact ? '' : itemMeta(it);
   var approx = it.bill && it.bill.variable && it.status!=='paid' ? '≈ ' : '';
-  li.innerHTML = '<span class="bill-ic'+icCls+'" aria-hidden="true">'+itemIcon(it)+'</span>'+
-    '<div class="bill-mid"><div class="n">'+esc(name)+'</div><div class="w '+wCls+'">'+esc(itemWhen(it))+'</div>'+
-    (meta ? '<div class="m">'+esc(meta)+'</div>' : '')+'</div>'+
-    '<span class="bill-amt'+(it.income ? ' inc' : '')+'">'+(it.income ? '+' : '')+approx+moneySmart(it.amount)+'</span>';
-  var btn = document.createElement('button'); btn.type = 'button';
+  /* the whole entry is a button: unpaid → pay sheet, paid/skipped → edit the bill */
+  var main = document.createElement('button'); main.type = 'button'; main.className = 'bill-main';
+  main.innerHTML = '<span class="bill-ic'+icCls+'" aria-hidden="true">'+itemIcon(it)+'</span>'+
+    '<span class="bill-mid"><span class="top"><span class="n">'+esc(name)+'</span><span class="bill-amt">'+approx+moneySmart(it.amount)+'</span></span>'+
+    '<span class="w '+wCls+'">'+esc(itemWhen(it))+'</span>'+
+    (meta ? '<span class="m">'+esc(meta)+'</span>' : '')+'</span>'+
+    '<span class="sr-only">'+(done ? (it.card ? '' : ', edit bill') : ', pay')+'</span>';
+  main.addEventListener('click', function(){
+    if (!done) openItemPay(it);
+    else if (it.bill) openBillForm(it.bill);
+  });
+  li.appendChild(main);
   if (it.status==='paid'){
-    var w = it.income ? 'received' : 'paid';
+    var btn = document.createElement('button'); btn.type = 'button';
     btn.className = 'chk-btn done'; btn.innerHTML = CHECK_SVG;
-    btn.setAttribute('aria-label', name+' is '+w+'. Mark as not '+w);
+    btn.setAttribute('aria-label', name+' is paid. Mark as not paid');
     btn.addEventListener('click', function(){ undoBillPaid(it); });
+    li.appendChild(btn);
   } else if (it.status==='skipped'){
-    btn.className = 'undo-btn'; btn.textContent = 'Undo';
-    btn.setAttribute('aria-label', 'Undo skip for '+name);
-    btn.addEventListener('click', function(){ undoBillSkip(it); });
+    var ub = document.createElement('button'); ub.type = 'button';
+    ub.className = 'undo-btn'; ub.textContent = 'Undo';
+    ub.setAttribute('aria-label', 'Undo skip for '+name);
+    ub.addEventListener('click', function(){ undoBillSkip(it); });
+    li.appendChild(ub);
   } else if (compact){
-    btn.className = 'pay-btn'; btn.textContent = it.income ? 'Received' : 'Pay';
-    btn.setAttribute('aria-label', (it.income ? 'Mark received: ' : 'Pay ')+name);
-    btn.addEventListener('click', function(){ openItemPay(it); });
+    var pb = document.createElement('button'); pb.type = 'button';
+    pb.className = 'pay-btn'; pb.textContent = 'Pay';
+    pb.setAttribute('aria-label', 'Pay '+name);
+    pb.addEventListener('click', function(){ openItemPay(it); });
+    li.appendChild(pb);
   } else {
-    btn.className = 'chk-btn'; btn.innerHTML = CHECK_SVG;
-    btn.setAttribute('aria-label', (it.income ? 'Mark received or skip: ' : 'Pay or skip: ')+name);
-    btn.addEventListener('click', function(){ openItemPay(it); });
+    if (it.bill){
+      var sb = document.createElement('button'); sb.type = 'button';
+      sb.className = 'undo-btn'; sb.textContent = 'Skip';
+      sb.setAttribute('aria-label', 'Skip '+name+' for '+monthName(it.key));
+      sb.addEventListener('click', function(){ skipBill(it.bill, it.key); });
+      li.appendChild(sb);
+    }
+    var cb = document.createElement('button'); cb.type = 'button';
+    cb.className = 'chk-btn'; cb.innerHTML = CHECK_SVG;
+    cb.setAttribute('aria-label', 'Mark '+name+' as paid');
+    cb.addEventListener('click', function(){ openItemPay(it); });
+    li.appendChild(cb);
   }
-  li.appendChild(btn);
   return li;
+}
+function skipBill(b, key){
+  b.skips = b.skips || [];
+  if (b.skips.indexOf(key) < 0) b.skips.push(key);
+  saveState();
+  refreshAll();
+  showToast(b.name+' skipped for '+monthName(key));
 }
 function openItemPay(it){ if (it.card) openPayBill(it.card.id); else openBillPay(it.bill.id, it.key); }
 
-/* --- reminder badge: unpaid bills inside their "remind me" window, plus overdue ones --- */
+/* --- reminder badge: bills due today, plus overdue ones --- */
 function renderBillsBadge(){
   var n = monthItems(curKey()).filter(function(it){
     if (it.income || it.status==='paid' || it.status==='skipped') return false;
-    if (it.status==='overdue') return true;
-    var rd = it.card ? 3 : (it.bill.remindDays != null ? Number(it.bill.remindDays) : 3);
-    return it.days <= rd;
+    return it.days <= 0;
   }).length;
   var badge = document.getElementById('billsBadge'), nav = document.getElementById('navBills');
   badge.hidden = !n; badge.textContent = n || '';
-  nav.setAttribute('aria-label', n ? 'Bills, '+n+' to pay soon' : 'Bills');
+  nav.setAttribute('aria-label', n ? 'Bills, '+n+' due today or overdue' : 'Bills');
   try { if (navigator.setAppBadge){ if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){}
 }
 
@@ -2846,7 +2866,7 @@ function renderBillsCard(){
   wrap.innerHTML = '';
   var card = document.createElement('section');
   card.className = 'card bills-card'; card.setAttribute('aria-labelledby', 'billsCardH');
-  if (!items.length && !(state.bills||[]).length){
+  if (!items.length && !payBills().length){
     card.innerHTML = '<div class="bc-top"><h3 id="billsCardH">Monthly bills</h3></div>'+
       '<p class="bc-empty">Add rent, EMI and other payments you make every month. Passbook lists them each month so none get missed.</p>';
     var add = document.createElement('button'); add.type = 'button'; add.className = 'pay-btn';
@@ -2891,7 +2911,7 @@ function renderBills(){
   var title = document.getElementById('billsTitle'); if (!title) return;
   title.textContent = monthLabel(billsView);
   var body = document.getElementById('billsBody'); body.innerHTML = '';
-  if (!(state.bills||[]).length && !hasCards()){
+  if (!payBills().length && !hasCards()){
     body.innerHTML = '<div class="empty-state"><div class="em">🧾</div><div class="t">No monthly bills yet</div>'+
       '<div class="s">Add rent, EMI, school fees or any payment you make on a schedule.</div></div>';
     return;
@@ -2922,18 +2942,18 @@ function renderBills(){
   }
 
   /* every repeating bill, so yearly ones can be edited in any month */
-  if ((state.bills||[]).length){
+  var all = payBills();
+  if (all.length){
     var sec = document.createElement('section'); sec.className = 'bill-group';
-    sec.innerHTML = '<h3>All repeating bills · '+state.bills.length+'</h3>';
+    sec.innerHTML = '<h3>All repeating bills · '+all.length+'</h3>';
     var ul = document.createElement('ul'); ul.className = 'bill-list';
-    state.bills.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).forEach(function(b){
+    all.sort(function(a, b){ return a.name.localeCompare(b.name); }).forEach(function(b){
       var li = document.createElement('li'); li.className = 'bill-row';
-      var inc2 = b.kind==='income';
-      li.innerHTML = '<span class="bill-ic" aria-hidden="true">'+findCat(b.categoryId, inc2).icon+'</span>'+
-        '<div class="bill-mid"><div class="n">'+esc(b.name)+'</div><div class="m">'+esc(billSchedule(b))+'</div></div>'+
-        '<span class="bill-amt'+(inc2 ? ' inc' : '')+'">'+(inc2 ? '+' : '')+(b.variable ? '≈ ' : '')+moneySmart(billAmount(b))+'</span>';
-      var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'edit-btn'; eb.textContent = 'Edit';
-      eb.setAttribute('aria-label', 'Edit '+b.name);
+      var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'bill-main';
+      eb.innerHTML = '<span class="bill-ic" aria-hidden="true">'+findCat(b.categoryId, false).icon+'</span>'+
+        '<span class="bill-mid"><span class="top"><span class="n">'+esc(b.name)+'</span><span class="bill-amt">'+(b.variable ? '≈ ' : '')+moneySmart(billAmount(b))+'</span></span>'+
+        '<span class="m">'+esc(billSchedule(b))+'</span></span>'+
+        '<span class="sr-only">, edit bill</span><span class="bill-chev" aria-hidden="true">›</span>';
       eb.addEventListener('click', function(){ openBillForm(b); });
       li.appendChild(eb); ul.appendChild(li);
     });
@@ -3061,7 +3081,7 @@ var editingBillId = null;
 function radioVal(name){ var r = document.querySelector('input[name="'+name+'"]:checked'); return r ? r.value : null; }
 function setRadio(name, val){ document.querySelectorAll('input[name="'+name+'"]').forEach(function(r){ r.checked = r.value===String(val); }); }
 function fillBillKindFields(selCat, selAcc){
-  var inc = radioVal('b_kind')==='income';
+  var inc = false;
   var catSel = document.getElementById('b_category'), prevCat = selCat || catSel.value;
   catSel.innerHTML = '';
   (inc ? state.incomeCategories : state.expenseCategories).forEach(function(c){
@@ -3096,7 +3116,6 @@ function fillStartOptions(cur){
 function openBillForm(existing){
   editingBillId = existing ? existing.id : null;
   document.getElementById('billFormTitle').textContent = existing ? 'Edit '+existing.name : 'Add monthly bill';
-  setRadio('b_kind', existing ? existing.kind : 'expense');
   document.getElementById('b_category').innerHTML = ''; document.getElementById('b_account').innerHTML = '';
   fillBillKindFields(existing && existing.categoryId, existing && existing.accountId);
   document.getElementById('b_name').value = existing ? existing.name : '';
@@ -3109,7 +3128,6 @@ function openBillForm(existing){
   document.getElementById('b_total').value = existing && existing.total ? existing.total : '';
   document.getElementById('b_paidBefore').value = existing ? (existing.paidBefore||0) : 0;
   document.getElementById('b_endDate').value = existing && existing.endDate ? existing.endDate : '';
-  setRadio('b_remind', existing && existing.remindDays != null ? existing.remindDays : 3);
   document.getElementById('b_error').textContent = '';
   document.getElementById('b_delete').hidden = !existing;
   document.getElementById('b_submit').textContent = existing ? 'Save changes' : 'Save bill';
@@ -3134,7 +3152,6 @@ function updateCountHint(){
   var last = billLastKey(tmp);
   hint.textContent = monthLabel(tmp.startMonth)+' is payment '+(paid+1)+' of '+total+(last ? ' · last one '+monthLabel(last) : '')+'.';
 }
-document.querySelectorAll('input[name="b_kind"]').forEach(function(r){ r.addEventListener('change', function(){ fillBillKindFields(); }); });
 document.querySelectorAll('input[name="b_end"]').forEach(function(r){ r.addEventListener('change', function(){ toggleEndBoxes(); updateCountHint(); }); });
 ['b_total','b_paidBefore'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateCountHint); });
 ['b_start','b_every'].forEach(function(id){ document.getElementById(id).addEventListener('change', updateCountHint); });
@@ -3161,13 +3178,13 @@ document.getElementById('billForm').addEventListener('submit', function(e){
     if (endDate < isoOf(first)) return fail('The end date is before the first payment.', 'b_endDate');
   }
   var payload = {
-    kind: radioVal('b_kind') || 'expense', name: name, amount: amount,
+    kind: 'expense', name: name, amount: amount,
     variable: document.getElementById('b_variable').checked,
     categoryId: document.getElementById('b_category').value || null,
     accountId: document.getElementById('b_account').value || null,
     dueDay: dueDay, every: Number(document.getElementById('b_every').value) || 1,
     startMonth: startMonth, endType: endType, total: total, paidBefore: paidBefore, endDate: endDate,
-    remindDays: Number(radioVal('b_remind') || 3)
+    remindDays: 0   // reminders show on the due day
   };
   if (!Array.isArray(state.bills)) state.bills = [];
   if (editingBillId){
@@ -3194,65 +3211,47 @@ document.getElementById('b_delete').addEventListener('click', function(){
   });
 });
 
-/* --- monthly plan (Analytics) --- */
-function renderPlan(){
-  var wrap = document.getElementById('planWrap'); if (!wrap) return;
-  if (!(state.bills||[]).length){ wrap.innerHTML = ''; return; }
-  var key = curKey(), items = monthItems(key), range = periodRange('monthly');
-  var fixed = 0, fixedN = 0, recInc = 0, hasRecInc = false;
-  items.forEach(function(it){
-    if (it.card || it.status==='skipped') return;   // card spends are counted as you spend
-    if (it.income){ hasRecInc = true; recInc += it.amount; }
-    else { fixed += it.amount; fixedN++; }
+/* --- bills vs everyday spending (Analytics, follows the period chips) --- */
+var PREV_LABEL = { daily:'yesterday', weekly:'last week', monthly:'last month', yearly:'last year' };
+function prevRange(period){
+  var r = periodRange(period), s = new Date(r.start), e = new Date(r.start);
+  if (period==='daily') s.setDate(s.getDate()-1);
+  else if (period==='weekly') s.setDate(s.getDate()-7);
+  else if (period==='yearly') s.setFullYear(s.getFullYear()-1);
+  else s.setMonth(s.getMonth()-1);
+  return { start:s, end:e };
+}
+function splitTotals(range){
+  var t = { bills:0, billsN:0, everyday:0, card:0 };
+  state.transactions.forEach(function(x){
+    if (x.type!=='expense' || !inRange(x.date, range)) return;
+    var a = Number(x.amount);
+    if (x.billId){ t.bills += a; t.billsN++; }
+    else { t.everyday += a; if (isCard(accountById(x.sourceAccountId))) t.card += a; }
   });
-  var spent = 0, cardSpent = 0, otherInc = 0, received = 0;
-  state.transactions.forEach(function(t){
-    if (!inRange(t.date, range)) return;
-    if (t.type==='expense' && !t.billId){ spent += Number(t.amount); if (isCard(accountById(t.sourceAccountId))) cardSpent += Number(t.amount); }
-    if (t.type==='income'){ received += Number(t.amount); if (!t.billId) otherInc += Number(t.amount); }
-  });
-  var basis = state.settings.planIncome || 'recurring', income, note = '';
-  if (basis==='received') income = received;
-  else if (basis==='avg3'){
-    var n0 = todayDate(), r3 = { start: new Date(n0.getFullYear(), n0.getMonth()-3, 1), end: new Date(n0.getFullYear(), n0.getMonth(), 1) }, sum = 0;
-    state.transactions.forEach(function(t){ if (t.type==='income' && inRange(t.date, r3)) sum += Number(t.amount); });
-    income = sum/3;
-  } else {
-    income = recInc + otherInc;
-    if (!hasRecInc) note = 'Add your salary as a repeating income (Add bill → Income) to plan from the start of the month.';
-  }
-  income = roundMoney(income); fixed = roundMoney(fixed); spent = roundMoney(spent);
-  var safe = roundMoney(income - fixed - spent);
-  var t0 = todayDate(), daysLeft = new Date(t0.getFullYear(), t0.getMonth()+1, 0).getDate() - t0.getDate() + 1;
-  var base = Math.max(income, fixed + spent) || 1;
-  var wF = Math.round(fixed/base*1000)/10, wS = Math.round(spent/base*1000)/10;
-  var nk = keyOf(mIdx(key)+1), next = monthItems(nk).filter(function(i){ return !i.income && !i.card && i.status!=='skipped'; });
-  var nextSum = next.reduce(function(a, i){ return a + i.amount; }, 0);
-  var rare = next.filter(function(i){ return (Number(i.bill.every)||1) > 1; });
-  var opts = [['recurring','Repeating income (salary) + other income'],['received','Only income received so far'],['avg3','Average of the last 3 months']];
-  wrap.innerHTML = '<section class="card plan-card" aria-labelledby="planH">'+
-    '<h3 id="planH">'+monthName(key)+' plan</h3>'+
-    '<div class="plan-safe'+(safe < 0 ? ' over' : '')+'"><div class="k">Safe to spend</div>'+
-      '<div class="big amount">'+signedMoney(safe)+'</div>'+
-      '<div class="s">'+(safe < 0 ? 'Over by '+money(-safe)+' this month' : 'About <strong>'+money(safe/daysLeft)+' a day</strong> for the '+daysLeft+' day'+(daysLeft===1 ? '' : 's')+' left')+'</div></div>'+
-    '<div class="plan-bar" role="img" aria-label="Income '+money(income)+': fixed bills '+money(fixed)+', spent '+money(spent)+', '+(safe < 0 ? 'over by '+money(-safe) : 'free '+money(safe))+'">'+
-      '<span style="width:'+wF+'%; background:var(--accent);"></span><span style="width:'+wS+'%; background:var(--warn);"></span></div>'+
+  return t;
+}
+function renderSpendSplit(){
+  var wrap = document.getElementById('splitWrap'); if (!wrap) return;
+  var cur = splitTotals(periodRange(anPeriod)), prev = splitTotals(prevRange(anPeriod));
+  var total = cur.bills + cur.everyday;
+  if (!total && !prev.everyday){ wrap.innerHTML = ''; return; }
+  var wB = total ? Math.round(cur.bills/total*1000)/10 : 0, wE = total ? Math.round(cur.everyday/total*1000)/10 : 0;
+  var diff = roundMoney(cur.everyday - prev.everyday), cmp;
+  if (!prev.everyday) cmp = 'No everyday spending '+PREV_LABEL[anPeriod]+' to compare with.';
+  else if (Math.abs(diff) < 1) cmp = 'Everyday spending is the same as '+PREV_LABEL[anPeriod]+'.';
+  else cmp = 'Everyday spending is <strong class="'+(diff > 0 ? 'due-txt' : 'cr-txt')+'">'+money(Math.abs(diff))+' '+(diff > 0 ? 'more' : 'less')+'</strong> than '+PREV_LABEL[anPeriod]+' ('+money(prev.everyday)+').';
+  wrap.innerHTML = '<section class="card plan-card" aria-labelledby="splitH">'+
+    '<h3 id="splitH">Bills vs everyday spending</h3>'+
+    '<div class="plan-bar" role="img" aria-label="Bills '+money(cur.bills)+', everyday spending '+money(cur.everyday)+'" style="background:var(--surface-2);">'+
+      '<span style="width:'+wB+'%; background:var(--accent);"></span><span style="width:'+wE+'%; background:var(--warn);"></span></div>'+
     '<dl class="plan-dl">'+
-      '<div><dt>Expected income</dt><dd>'+money(income)+'</dd></div>'+
-      '<div><dt><span class="sw" style="background:var(--accent);" aria-hidden="true"></span>Fixed bills ('+fixedN+')</dt><dd>− '+money(fixed)+'</dd></div>'+
-      '<div><dt><span class="sw" style="background:var(--warn);" aria-hidden="true"></span><span>Spent so far'+(cardSpent > 0 ? '<small>incl. '+money(cardSpent)+' on credit cards</small>' : '')+'</span></dt><dd>− '+money(spent)+'</dd></div>'+
-      '<div><dt><span class="sw" style="background:var(--accent-soft); border:1px solid var(--line);" aria-hidden="true"></span>Safe to spend</dt><dd>'+signedMoney(safe)+'</dd></div>'+
+      '<div><dt><span class="sw" style="background:var(--accent);" aria-hidden="true"></span><span>Bills &amp; EMIs<small>'+cur.billsN+' paid from the Bills tab</small></span></dt><dd>'+money(cur.bills)+'</dd></div>'+
+      '<div><dt><span class="sw" style="background:var(--warn);" aria-hidden="true"></span><span>Everyday spending'+(cur.card > 0 ? '<small>incl. '+money(cur.card)+' on credit cards</small>' : '<small>Food, shopping and everything else</small>')+'</span></dt><dd>'+money(cur.everyday)+'</dd></div>'+
+      '<div><dt>Total spent</dt><dd>'+money(total)+'</dd></div>'+
     '</dl>'+
-    '<div class="field"><label for="planIncomeSel">Work out expected income from</label><select id="planIncomeSel">'+
-      opts.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===basis ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select>'+
-      (note ? '<div class="hint">'+esc(note)+'</div>' : '')+'</div>'+
-    '<p class="plan-next">Coming up in '+monthName(nk)+': '+next.length+' bill'+(next.length===1 ? '' : 's')+' · '+money(nextSum)+
-      (rare.length ? '. Includes '+rare.map(function(i){ return esc(i.bill.name)+' ('+money(i.amount)+')'; }).join(', ') : '')+'.</p>'+
+    '<p class="plan-next">'+cmp+'</p>'+
   '</section>';
-  document.getElementById('planIncomeSel').addEventListener('change', function(e){
-    state.settings.planIncome = e.target.value; saveState(); renderPlan();
-    document.getElementById('planIncomeSel').focus();
-  });
 }
 
 /* ---------------- password show/hide toggles ---------------- */
