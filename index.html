@@ -451,6 +451,7 @@
   .bill-ic.over { background: var(--warn-soft); }
   .bill-ic.card { background: var(--gold-soft); }
   .bill-ic.muted { background: var(--surface-2); }
+  .bill-ic.mv { background: var(--warn-soft); }
   .bill-mid { flex:1; min-width:0; }
   .bill-mid .n { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bill-mid .w { font-size:11.5px; font-weight:600; color: var(--ink-soft); }
@@ -866,6 +867,14 @@
           <div class="field" id="b_categoryWrap"><label for="b_category">Category</label><select id="b_category"></select></div>
           <div class="field"><label for="b_account" id="b_accountLabel">Pay from</label><select id="b_account"></select></div>
           <div class="field" id="b_toWrap" hidden><label for="b_to">Move to</label><select id="b_to"></select></div>
+        </div>
+        <label class="chk-line" id="b_moveFirstWrap"><input type="checkbox" id="b_moveFirst"><span>Move money into this account first (optional)<span class="hint" style="display:block; margin-top:2px;">You get one reminder to move the money, and another to pay.</span></span></label>
+        <div class="sub-box" id="b_moveBox" hidden style="margin-top:8px;">
+          <div class="two-col">
+            <div class="field" style="margin-top:0;"><label for="b_moveFrom">Move from</label><select id="b_moveFrom"></select></div>
+            <div class="field" style="margin-top:0;"><label for="b_moveDay">Move on</label><select id="b_moveDay"></select></div>
+          </div>
+          <div class="hint" id="b_moveHint" aria-live="polite"></div>
         </div>
         <label class="chk-line" id="b_autoWrap" hidden><input type="checkbox" id="b_auto"><span>The card adds this automatically (card EMI)<span class="hint" style="display:block; margin-top:2px;">Passbook adds it to the card on the due date. No tick needed.</span></span></label>
         <fieldset class="field"><legend>Due</legend>
@@ -2712,6 +2721,19 @@ function billById(id){ return (state.bills||[]).find(function(b){ return b.id===
 function payBills(){ return (state.bills||[]).filter(function(b){ return b.kind!=='income'; }); }
 function isMove(b){ return b.action==='move'; }
 function isAuto(b){ return !!b.auto && !isMove(b) && isCard(accountById(b.accountId)); }
+/* Optional first step: move the money into the pay-from account on another day. */
+function hasMoveStep(b){
+  var from = accountById(b.accountId), src = accountById(b.moveFrom);
+  return !!(b.moveFrom && src && !isCard(src) && from && !isCard(from) && b.moveFrom !== b.accountId);
+}
+function moveDateFor(b, due){
+  var d = dayInMonth(due.getFullYear(), due.getMonth(), Number(b.moveDay)||1);
+  if (d > due) d = dayInMonth(due.getFullYear(), due.getMonth()-1, Number(b.moveDay)||1);
+  return d;
+}
+function moveTxn(b, key){
+  return state.transactions.find(function(t){ return t.type==='transfer' && (t.moveFor||[]).some(function(p){ return p.billId===b.id && p.cycle===key; }); });
+}
 function billDueDate(b, y, m){
   if (b.dueType==='day'){
     var wd = Number(b.weekday)||0, wn = Number(b.weekNum)||1;
@@ -2784,20 +2806,37 @@ function monthItems(key){
     var d = daysUntil(dueDate);
     items.push({ card:a, key:dk, due:dueDate, days:d, amount:roundMoney(amt), status: d < 0 ? 'overdue' : (d <= 7 ? 'soon' : 'later') });
   });
-  return items.sort(function(a, b){ return a.due - b.due; });
+  /* move-first steps: one reminder per from → to account and day, covering every payment it funds */
+  var groups = {};
+  items.forEach(function(it){
+    if (!it.bill || it.carried || !hasMoveStep(it.bill) || it.status==='paid' || it.status==='skipped') return;
+    if (moveTxn(it.bill, it.key)){ it.moved = true; return; }
+    if ((it.bill.moveSkips||[]).indexOf(it.key) > -1){ it.moveSkipped = true; return; }
+    var md = moveDateFor(it.bill, it.due), gk = it.bill.moveFrom+'|'+it.bill.accountId+'|'+isoOf(md);
+    it.moveOn = md;
+    if (!groups[gk]) groups[gk] = { moveGroup:true, key:it.key, from:accountById(it.bill.moveFrom), to:accountById(it.bill.accountId), due:md, parts:[], amount:0 };
+    groups[gk].parts.push(it); groups[gk].amount += it.amount;
+  });
+  Object.keys(groups).forEach(function(gk){
+    var g = groups[gk], d = daysUntil(g.due);
+    g.amount = roundMoney(g.amount); g.days = d;
+    g.status = d < 0 ? 'overdue' : (d <= 7 ? 'soon' : 'later');
+    items.push(g);
+  });
+  return items.sort(function(a, b){ return (a.due - b.due) || ((b.moveGroup ? 1 : 0) - (a.moveGroup ? 1 : 0)); });
 }
 /* Card EMIs are left out: they reach you through the card bill. */
 function billSummary(items){
   var s = { total:0, left:0, count:0, paidCount:0 };
   items.forEach(function(it){
-    if (it.auto || it.status==='skipped') return;
+    if (it.moveGroup || it.auto || it.status==='skipped') return;
     s.count++; s.total += it.amount;
     if (it.status==='paid') s.paidCount++; else s.left += it.amount;
   });
   s.total = roundMoney(s.total); s.left = roundMoney(s.left);
   return s;
 }
-function itemName(it){ return it.card ? it.card.name+' bill' : it.bill.name; }
+function itemName(it){ return it.moveGroup ? 'Move money to '+(it.to ? it.to.name : 'account') : (it.card ? it.card.name+' bill' : it.bill.name); }
 function itemDue(it){ return it.bill && it.bill.dueType==='day' ? dayDate(it.due) : shortDate(it.due); }
 function itemWhen(it){
   if (it.status==='paid'){
@@ -2806,12 +2845,18 @@ function itemWhen(it){
   }
   if (it.status==='skipped') return 'Skipped for '+monthName(it.key);
   if (it.status==='auto') return 'Will be added on '+itemDue(it);
+  if (it.moveGroup){
+    if (it.status==='overdue') return 'Move overdue · was '+shortDate(it.due);
+    var mw = 'Move on '+shortDate(it.due);
+    return it.status==='soon' ? mw+' · '+relDays(it.days) : mw;
+  }
   if (it.status==='overdue') return 'Overdue · was due '+itemDue(it);
   var w = 'Due '+itemDue(it);
   return it.status==='soon' ? w+' · '+relDays(it.days) : w;
 }
 function itemMeta(it){
   if (it.card) return 'From your credit card statement';
+  if (it.moveGroup) return (it.from ? it.from.name : '?')+' → '+(it.to ? it.to.name : '?')+' · for '+it.parts.map(function(p){ return p.bill.name; }).join(', ');
   var b = it.bill, parts = [];
   if (it.carried) parts.push('From '+monthName(it.key));
   if (it.status==='skipped') return parts.concat('Not counted this month').join(' · ');
@@ -2824,15 +2869,17 @@ function itemMeta(it){
     parts.push((from ? from.name : '?')+' → '+(to ? to.name : '?'));
   } else if (it.auto) parts.push((from ? from.name : 'Card')+' adds it automatically');
   else if (from) parts.push('from '+from.name);
+  if (it.moved) parts.push('money moved ✓');
+  else if (it.moveOn) parts.push('move first on '+shortDate(it.moveOn));
   return parts.join(' · ');
 }
-function itemIcon(it){ return it.card ? '💳' : (it.move ? '⇄' : findCat(it.bill.categoryId, false).icon); }
+function itemIcon(it){ return it.card ? '💳' : ((it.move || it.moveGroup) ? '⇄' : findCat(it.bill.categoryId, false).icon); }
 
 function billRowEl(it, compact){
   var li = document.createElement('li');
   var done = it.status==='paid' || it.status==='skipped';
   li.className = 'bill-row' + (done ? ' is-done' : '');
-  var icCls = it.status==='overdue' ? ' over' : (done ? ' muted' : ((it.card || it.auto) ? ' card' : ''));
+  var icCls = it.status==='overdue' ? ' over' : (done ? ' muted' : ((it.card || it.auto) ? ' card' : (it.moveGroup ? ' mv' : '')));
   var wCls = it.status==='overdue' ? 'over' : (it.status==='soon' ? 'soon' : (it.status==='paid' ? 'paid' : ''));
   var name = itemName(it), meta = compact ? '' : itemMeta(it);
   var approx = it.bill && it.bill.variable && it.status!=='paid' ? '≈ ' : '';
@@ -2843,13 +2890,13 @@ function billRowEl(it, compact){
     '<span class="bill-mid"><span class="top"><span class="n">'+esc(name)+'</span><span class="bill-amt">'+approx+moneySmart(it.amount)+'</span></span>'+
     '<span class="w '+wCls+'">'+esc(itemWhen(it))+'</span>'+
     (meta ? '<span class="m">'+esc(meta)+'</span>' : '')+'</span>'+
-    '<span class="sr-only">'+(opensPay ? (it.move ? ', mark as done' : ', pay') : (it.bill ? ', edit' : ''))+'</span>';
+    '<span class="sr-only">'+(opensPay ? ((it.move || it.moveGroup) ? ', mark as done' : ', pay') : (it.bill ? ', edit' : ''))+'</span>';
   main.addEventListener('click', function(){
     if (opensPay) openItemPay(it);
     else if (it.bill) openBillForm(it.bill);
   });
   li.appendChild(main);
-  var word = it.move ? 'done' : 'paid';
+  var word = (it.move || it.moveGroup) ? 'done' : 'paid';
   if (it.status==='paid'){
     var btn = document.createElement('button'); btn.type = 'button';
     btn.className = 'chk-btn done'; btn.innerHTML = CHECK_SVG;
@@ -2866,16 +2913,16 @@ function billRowEl(it, compact){
     /* nothing to do: the card adds it */
   } else if (compact){
     var pb = document.createElement('button'); pb.type = 'button';
-    pb.className = 'pay-btn'; pb.textContent = it.move ? 'Move' : 'Pay';
-    pb.setAttribute('aria-label', (it.move ? 'Move money: ' : 'Pay ')+name);
+    pb.className = 'pay-btn'; pb.textContent = (it.move || it.moveGroup) ? 'Move' : 'Pay';
+    pb.setAttribute('aria-label', it.moveGroup ? name : (it.move ? 'Move money: ' : 'Pay ')+name);
     pb.addEventListener('click', function(){ openItemPay(it); });
     li.appendChild(pb);
   } else {
-    if (it.bill){
+    if (it.bill || it.moveGroup){
       var sb = document.createElement('button'); sb.type = 'button';
       sb.className = 'undo-btn'; sb.textContent = 'Skip';
-      sb.setAttribute('aria-label', 'Skip '+name+' for '+monthName(it.key));
-      sb.addEventListener('click', function(){ skipBill(it.bill, it.key); });
+      sb.setAttribute('aria-label', it.moveGroup ? 'Skip this move: '+name : 'Skip '+name+' for '+monthName(it.key));
+      sb.addEventListener('click', function(){ if (it.moveGroup) skipMoveStep(it); else skipBill(it.bill, it.key); });
       li.appendChild(sb);
     }
     var cb = document.createElement('button'); cb.type = 'button';
@@ -2893,13 +2940,14 @@ function skipBill(b, key){
   refreshAll();
   showToast(b.name+' skipped for '+monthName(key));
 }
-function openItemPay(it){ if (it.card) openPayBill(it.card.id); else openBillPay(it.bill.id, it.key); }
+function openItemPay(it){ if (it.card) openPayBill(it.card.id); else if (it.moveGroup) openMoveStep(it); else openBillPay(it.bill.id, it.key); }
 
 /* --- move money: does each account have enough for this month's payments from it? --- */
 function fundingNeeds(){
   var per = {}, order = [];
   monthItems(curKey()).forEach(function(it){
-    if (it.card || it.auto || it.status==='paid' || it.status==='skipped') return;
+    if (it.moveGroup || it.card || it.auto || it.status==='paid' || it.status==='skipped') return;
+    if (hasMoveStep(it.bill) && !it.moved && !it.moveSkipped) return;   // its own move reminder covers it
     var a = accountById(it.bill.accountId); if (!a || isCard(a)) return;
     if (!per[a.id]){ per[a.id] = { acc:a, items:[], need:0 }; order.push(a.id); }
     per[a.id].items.push(it); per[a.id].need += it.amount;
@@ -3120,7 +3168,31 @@ function billGroupEl(title, cls, list){
 }
 
 /* --- pay / move / skip sheet --- */
-var bpBillId = null, bpKey = null;
+var bpBillId = null, bpKey = null, bpGroup = null;
+function skipMoveStep(g){
+  g.parts.forEach(function(p){ var b = p.bill; b.moveSkips = b.moveSkips || []; if (b.moveSkips.indexOf(p.key) < 0) b.moveSkips.push(p.key); });
+  saveState(); refreshAll();
+  showToast('Move skipped · payment reminders stay');
+}
+function openMoveStep(g){
+  bpGroup = g; bpBillId = null; bpKey = g.key;
+  document.getElementById('bpTitle').textContent = 'Move money to '+(g.to ? g.to.name : 'account');
+  document.getElementById('bpSub').textContent = 'For '+g.parts.map(function(p){ return p.bill.name+' ('+itemDue(p)+')'; }).join(' and ')+' · move on '+shortDate(g.due);
+  document.getElementById('bp_amount').value = g.amount || '';
+  document.getElementById('bp_fromLabel').textContent = 'From';
+  document.getElementById('bp_dateLabel').textContent = 'Moved on';
+  var banks = state.accounts.filter(function(a){ return !isCard(a); });
+  fillAcctSelect(document.getElementById('bp_from'), banks, g.from && g.from.id, true);
+  document.getElementById('bp_toWrap').hidden = false;
+  fillAcctSelect(document.getElementById('bp_to'), banks, g.to && g.to.id, true);
+  document.getElementById('bp_date').value = todayISO();
+  document.getElementById('bp_error').textContent = '';
+  document.getElementById('bp_skip').textContent = 'Skip this move';
+  document.getElementById('bp_edit').hidden = g.parts.length !== 1;
+  document.getElementById('bp_skipHint').textContent = 'Skip if the money is already there. You still get the payment reminder'+(g.parts.length > 1 ? 's.' : '.');
+  updateBpImpact();
+  openOv('ovBillPay');
+}
 function fillAcctSelect(sel, list, value, withBal){
   sel.innerHTML = '';
   list.forEach(function(a){
@@ -3133,7 +3205,10 @@ function fillAcctSelect(sel, list, value, withBal){
 }
 function openBillPay(billId, key){
   var b = billById(billId); if (!b) return;
-  bpBillId = billId; bpKey = key;
+  bpBillId = billId; bpKey = key; bpGroup = null;
+  document.getElementById('bp_skip').textContent = 'Skip this payment';
+  document.getElementById('bp_edit').hidden = false;
+  document.getElementById('bp_skipHint').textContent = 'Skipping takes it off this month without saving anything to Activity. It comes back next time, and you can undo it.';
   var mv = isMove(b), occ = billOccurrence(b, key);
   var to = accountById(b.toAccountId);
   document.getElementById('bpTitle').textContent = mv ? 'Move to '+(to ? to.name : 'account') : 'Pay '+b.name;
@@ -3156,8 +3231,8 @@ function openBillPay(billId, key){
   openOv('ovBillPay');
 }
 function updateBpImpact(){
-  var b = billById(bpBillId); if (!b) return;
-  var mv = isMove(b);
+  var b = billById(bpBillId); if (!b && !bpGroup) return;
+  var mv = bpGroup ? true : isMove(b);
   var amt = roundMoney(parseFloat(document.getElementById('bp_amount').value) || 0);
   var from = accountById(document.getElementById('bp_from').value);
   var to = mv ? accountById(document.getElementById('bp_to').value) : null;
@@ -3169,18 +3244,34 @@ function updateBpImpact(){
   var rows = '';
   if (from) rows += balRow(from, -amt);
   if (to) rows += balRow(to, amt);
-  if (bpKey <= curKey()){
+  if (!bpGroup && bpKey <= curKey()){
     var s = billSummary(monthItems(curKey()));
     rows += '<div class="r"><span class="k">Left to pay this month</span><span class="v">'+moneySmart(s.left)+' → '+moneySmart(Math.max(0, roundMoney(s.left-amt)))+'</span></div>';
   }
   rows += '<div class="r"><span class="k">Saved to Activity as</span><span>'+(mv ? 'Transfer, not an expense' : 'Expense · '+esc(findCat(b.categoryId, false).name))+'</span></div>';
+  if (bpGroup && amt > 0 && amt < bpGroup.amount) rows += '<div class="r"><span class="k">Still short for these payments</span><span class="v due-txt">'+moneySmart(roundMoney(bpGroup.amount-amt))+'</span></div>';
   document.getElementById('bp_impact').innerHTML = rows;
-  document.getElementById('bp_submit').textContent = (mv ? 'Mark as done' : 'Mark as paid')+(amt > 0 ? ' · '+moneySmart(amt) : '');
+  document.getElementById('bp_submit').textContent = (bpGroup ? 'Save transfer' : (mv ? 'Mark as done' : 'Mark as paid'))+(amt > 0 ? ' · '+moneySmart(amt) : '');
 }
 ['bp_from','bp_to'].forEach(function(id){ document.getElementById(id).addEventListener('change', updateBpImpact); });
 document.getElementById('bp_amount').addEventListener('input', function(){ document.getElementById('bp_error').textContent = ''; updateBpImpact(); });
 document.getElementById('bpForm').addEventListener('submit', function(e){
   e.preventDefault();
+  if (bpGroup){
+    var g = bpGroup, er = document.getElementById('bp_error');
+    var amt0 = roundMoney(parseFloat(document.getElementById('bp_amount').value) || 0);
+    var f0 = document.getElementById('bp_from').value, t0 = document.getElementById('bp_to').value;
+    if (!(amt0 > 0)){ er.textContent = 'Enter an amount more than ₹0.'; document.getElementById('bp_amount').focus(); return; }
+    if (!f0 || !t0 || f0===t0){ er.textContent = 'Choose two different accounts.'; document.getElementById('bp_from').focus(); return; }
+    state.transactions.push({ id: uid(), createdAt: Date.now(), type:'transfer', amount: amt0,
+      date: document.getElementById('bp_date').value || todayISO(), time: nowTime(),
+      note: 'For '+g.parts.map(function(p){ return p.bill.name; }).join(', '),
+      sourceAccountId: f0, destinationAccountId: t0,
+      moveFor: g.parts.map(function(p){ return { billId:p.bill.id, cycle:p.key }; }) });
+    saveState(); closeOv('ovBillPay'); refreshAll();
+    showToast('Money moved to '+(accountById(t0)||{}).name);
+    return;
+  }
   var b = billById(bpBillId); if (!b) return;
   var err = document.getElementById('bp_error'), mv = isMove(b);
   var amt = roundMoney(parseFloat(document.getElementById('bp_amount').value) || 0);
@@ -3201,12 +3292,13 @@ document.getElementById('bpForm').addEventListener('submit', function(e){
   showToast(b.name+(mv ? ' done' : ' marked as paid'));
 });
 document.getElementById('bp_skip').addEventListener('click', function(){
+  if (bpGroup){ var g = bpGroup; closeOv('ovBillPay'); skipMoveStep(g); return; }
   var b = billById(bpBillId); if (!b) return;
   closeOv('ovBillPay');
   skipBill(b, bpKey);
 });
 document.getElementById('bp_edit').addEventListener('click', function(){
-  var b = billById(bpBillId); if (!b) return;
+  var b = bpGroup ? bpGroup.parts[0].bill : billById(bpBillId); if (!b) return;
   closeOv('ovBillPay');
   openBillForm(b);
 });
@@ -3237,8 +3329,10 @@ function undoBillSkip(it){
 /* --- add / edit payment sheet --- */
 var editingBillId = null;
 (function(){
-  var sel = document.getElementById('b_dueDay');
-  for (var d=1; d<=31; d++){ var o = document.createElement('option'); o.value = d; o.textContent = ordinal(d)+' of the month'; sel.appendChild(o); }
+  ['b_dueDay','b_moveDay'].forEach(function(id){
+    var sel = document.getElementById(id);
+    for (var d=1; d<=31; d++){ var o = document.createElement('option'); o.value = d; o.textContent = ordinal(d)+' of the month'; sel.appendChild(o); }
+  });
 })();
 function radioVal(name){ var r = document.querySelector('input[name="'+name+'"]:checked'); return r ? r.value : null; }
 function setRadio(name, val){ document.querySelectorAll('input[name="'+name+'"]').forEach(function(r){ r.checked = r.value===String(val); }); }
@@ -3256,6 +3350,33 @@ function fillBillFormAccounts(selAcc, selTo){
   document.getElementById('b_toWrap').hidden = !mv;
   document.getElementById('b_accountLabel').textContent = mv ? 'From' : 'Pay from';
   document.getElementById('b_autoWrap').hidden = mv || !isCard(accountById(accSel.value));
+  /* move-first: only when paying from a bank or cash account */
+  var payAcc = accountById(accSel.value), canMove = payAcc && !isCard(payAcc);
+  document.getElementById('b_moveFirstWrap').hidden = !canMove;
+  var mfSel = document.getElementById('b_moveFrom'), prevMf = mfSel.value;
+  var mfList = state.accounts.filter(function(a){ return !isCard(a) && a.id !== accSel.value && (!mv || a.id !== toSel.value); });
+  if (!mfSel.dataset.picked || !mfList.some(function(a){ return a.id===prevMf; })){
+    /* default: the account with the most money */
+    var richest = mfList.slice().sort(function(a, b){ return computeAccountBalance(b) - computeAccountBalance(a); })[0];
+    prevMf = richest ? richest.id : '';
+  }
+  fillAcctSelect(mfSel, mfList, prevMf, false);
+  updateMoveUI();
+}
+function updateMoveUI(){
+  var wrapHidden = document.getElementById('b_moveFirstWrap').hidden;
+  var on = !wrapHidden && document.getElementById('b_moveFirst').checked;
+  document.getElementById('b_moveBox').hidden = !on;
+  var hint = document.getElementById('b_moveHint');
+  if (!on){ hint.textContent = ''; return; }
+  var b = formBill(), today = todayDate(), k = Math.max(mIdx(b.startMonth), mIdx(curKey())), occ = null;
+  if (b.endType==='count' && !(b.total > 0)) b.endType = 'never';
+  for (var g=0; g<40 && !occ; g++, k++){ var o = billOccurrence(b, keyOf(k)); if (o && o.due >= today) occ = o; }
+  var from = accountById(document.getElementById('b_moveFrom').value), to = accountById(document.getElementById('b_account').value);
+  var amt = roundMoney(parseFloat(document.getElementById('b_amount').value) || 0);
+  if (!occ || !from || !to){ hint.textContent = ''; return; }
+  var md = moveDateFor({ moveDay: document.getElementById('b_moveDay').value }, occ.due);
+  hint.textContent = 'Reminders: move '+(amt ? moneySmart(amt)+' ' : '')+from.name+' → '+to.name+' on '+shortDate(md)+', then '+(radioVal('b_action')==='move' ? 'move to savings' : 'pay')+' on '+(b.dueType==='day' ? dayDate(occ.due) : shortDate(occ.due))+'.';
 }
 function fillBillCategories(selCat){
   var catSel = document.getElementById('b_category');
@@ -3309,9 +3430,14 @@ function openBillForm(existing){
   document.getElementById('billFormTitle').textContent = existing ? 'Edit '+existing.name : 'Add payment';
   setRadio('b_action', existing && isMove(existing) ? 'move' : 'spend');
   document.getElementById('b_account').innerHTML = ''; document.getElementById('b_to').innerHTML = '';
+  delete document.getElementById('b_moveFrom').dataset.picked;
   fillBillCategories(existing && existing.categoryId);
   fillBillFormAccounts(existing && existing.accountId, existing && existing.toAccountId);
   document.getElementById('b_auto').checked = !!(existing && existing.auto);
+  document.getElementById('b_moveFirst').checked = !!(existing && existing.moveFrom);
+  document.getElementById('b_moveDay').value = String(existing && existing.moveDay ? existing.moveDay : 1);
+  var mfs = document.getElementById('b_moveFrom');
+  if (existing && existing.moveFrom){ mfs.value = existing.moveFrom; mfs.dataset.picked = '1'; }
   document.getElementById('b_name').value = existing ? existing.name : '';
   document.getElementById('b_amount').value = existing ? existing.amount : '';
   document.getElementById('b_variable').checked = !!(existing && existing.variable);
@@ -3328,7 +3454,7 @@ function openBillForm(existing){
   document.getElementById('b_error').textContent = '';
   document.getElementById('b_delete').hidden = !existing;
   document.getElementById('b_submit').textContent = existing ? 'Save changes' : 'Save payment';
-  toggleEndBoxes(); updateCountHint(); updateDueUI();
+  toggleEndBoxes(); updateCountHint(); updateDueUI(); updateMoveUI();
   openOv('ovBill');
   document.getElementById('b_name').focus();
 }
@@ -3347,10 +3473,16 @@ function updateCountHint(){
 }
 document.querySelectorAll('input[name="b_action"]').forEach(function(r){ r.addEventListener('change', function(){ fillBillFormAccounts(); }); });
 document.getElementById('b_account').addEventListener('change', function(){ fillBillFormAccounts(); });
+document.getElementById('b_to').addEventListener('change', function(){ fillBillFormAccounts(); });
+document.getElementById('b_moveFirst').addEventListener('change', updateMoveUI);
+document.getElementById('b_moveFrom').addEventListener('change', function(e){ e.target.dataset.picked = '1'; updateMoveUI(); });
+document.getElementById('b_moveDay').addEventListener('change', updateMoveUI);
+document.getElementById('b_amount').addEventListener('input', updateMoveUI);
 document.querySelectorAll('input[name="b_dueType"]').forEach(function(r){ r.addEventListener('change', updateDueUI); });
 document.querySelectorAll('input[name="b_end"]').forEach(function(r){ r.addEventListener('change', function(){ toggleEndBoxes(); updateCountHint(); updateDueUI(); }); });
 ['b_total','b_paidBefore'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ updateCountHint(); updateDueUI(); }); });
-['b_start','b_every','b_dueDay','b_weekNum','b_weekday','b_endDate'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ updateCountHint(); updateDueUI(); }); });
+['b_start','b_every','b_dueDay','b_weekNum','b_weekday','b_endDate'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ updateCountHint(); updateDueUI(); updateMoveUI(); }); });
+document.querySelectorAll('input[name="b_dueType"]').forEach(function(r){ r.addEventListener('change', updateMoveUI); });
 document.getElementById('billForm').addEventListener('submit', function(e){
   e.preventDefault();
   var err = document.getElementById('b_error');
@@ -3365,6 +3497,9 @@ document.getElementById('billForm').addEventListener('submit', function(e){
   if (!(amount > 0)) return fail('Enter an amount more than ₹0.', 'b_amount');
   if (!accountId) return fail('Add an account first.', 'b_account');
   if (mv && (!toAccountId || toAccountId===accountId)) return fail('Choose an account to move the money to.', 'b_to');
+  var moveOn = !document.getElementById('b_moveFirstWrap').hidden && document.getElementById('b_moveFirst').checked;
+  var moveFrom = moveOn ? (document.getElementById('b_moveFrom').value || null) : null;
+  if (moveOn && (!moveFrom || moveFrom===accountId)) return fail('Choose the account to move the money from.', 'b_moveFrom');
   var total = null, paidBefore = 0, endDate = '';
   if (f.endType==='count'){
     total = f.total; paidBefore = f.paidBefore;
@@ -3382,6 +3517,7 @@ document.getElementById('billForm').addEventListener('submit', function(e){
     categoryId: mv ? null : (document.getElementById('b_category').value || null),
     accountId: accountId, toAccountId: toAccountId,
     auto: !mv && isCard(accountById(accountId)) && document.getElementById('b_auto').checked,
+    moveFrom: moveFrom, moveDay: moveFrom ? Number(document.getElementById('b_moveDay').value) || 1 : null,
     dueType: f.dueType, dueDay: f.dueDay, weekNum: f.weekNum, weekday: f.weekday,
     every: f.every, startMonth: f.startMonth, endType: f.endType, total: total, paidBefore: paidBefore, endDate: endDate,
     remindDays: 0
