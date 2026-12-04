@@ -506,6 +506,19 @@
   .chk-line { display:flex; align-items:flex-start; gap:10px; font-size:13px; margin-top:10px; cursor:pointer; }
   .chk-line input { margin-top:2px; }
   .sub-box { padding:10px 12px 12px; border-radius:10px; background: var(--surface-2); }
+
+  /* ---- category icon: one row of suggestions ---- */
+  .emo-input, .field .emo-input { width:44px; height:44px; flex-shrink:0; box-sizing:border-box; border-radius:10px; border:1.5px solid var(--line); background: var(--surface-2); font-size:21px; text-align:center; padding:0; caret-color: var(--accent); }
+  .emo-input::placeholder { color: var(--ink-soft); font-size:16px; letter-spacing:1px; }
+  .emo-input.has-icon, .field .emo-input.has-icon { border-color: var(--accent); background: var(--accent-soft); }
+  .emo-input:focus, .field .emo-input:focus { outline:none; border:2px solid var(--accent); background: var(--surface); box-shadow:0 0 0 3px var(--accent-soft); }
+  .emo-sug { margin-top:10px; }
+  .emo-sug-label { font-size:11.5px; font-weight:600; color: var(--ink-soft); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .emo-row { display:flex; gap:6px; flex-wrap:nowrap; }
+  .emo-tile { width:40px; height:40px; flex-shrink:0; border-radius:10px; border:1.5px solid var(--line); background: var(--surface); font-size:20px; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .emo-tile[aria-checked="true"] { border:2px solid var(--accent); background: var(--accent-soft); }
+  .emo-kb { border-style:dashed; border-color: var(--ink-soft); color: var(--ink); }
+  .emo-tile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 </head>
 <body>
@@ -743,9 +756,13 @@
           <label for="f_categorySelect">Category</label>
           <select id="f_categorySelect"></select>
           <div class="chip-row" id="f_categoryFreq" style="margin-top:8px;"></div>
-          <div id="f_newCategoryRow" style="display:none; gap:8px; margin-top:8px;">
-            <input type="text" id="f_newCategoryName" placeholder="New category name" style="flex:1; padding:9px 11px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); font-size:13px;">
-            <button type="button" class="btn primary" id="f_newCategorySaveBtn" style="width:auto; margin-top:0; padding:9px 14px; font-size:13px;">Add</button>
+          <div id="f_newCategoryRow" style="display:none; margin-top:8px;">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" class="emo-input" id="f_emoInput" aria-label="Category icon" placeholder="•••" autocomplete="off" enterkeyhint="done">
+              <input type="text" id="f_newCategoryName" placeholder="New category name" aria-label="New category name" style="flex:1; min-width:0; padding:9px 11px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); font-size:13px;">
+              <button type="button" class="btn primary" id="f_newCategorySaveBtn" style="width:auto; margin-top:0; padding:9px 14px; font-size:13px; min-height:44px;">Add</button>
+            </div>
+            <div class="emo-sug" id="f_emoSug"></div>
           </div>
           <button type="button" class="link-btn" id="f_addCategoryBtn" style="padding:8px 0 0; font-size:12.5px;">+ New category</button>
         </div>
@@ -1019,10 +1036,12 @@
       <div class="grabber"></div>
       <h3 id="catManagerTitle">Expense categories</h3>
       <div id="catManagerList" style="margin-top:10px;"></div>
-      <form id="catAddForm" style="display:flex; gap:8px; margin-top:14px;">
-        <input type="text" id="catNewName" placeholder="New category name" style="flex:1; padding:11px 13px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2);">
+      <form id="catAddForm" style="display:flex; gap:8px; margin-top:14px; align-items:center;">
+        <input type="text" class="emo-input" id="cat_emoInput" aria-label="Category icon" placeholder="•••" autocomplete="off" enterkeyhint="done">
+        <input type="text" id="catNewName" placeholder="New category name" aria-label="New category name" style="flex:1; min-width:0; padding:11px 13px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2);">
         <button type="submit" class="btn primary" style="width:auto; margin-top:0; padding:11px 16px;">Add</button>
       </form>
+      <div class="emo-sug" id="cat_emoSug"></div>
     </div>
   </div>
 
@@ -1120,7 +1139,7 @@ var DEFAULT_EXPENSE_CATS = [
   {name:'Food', icon:'🍔'},{name:'Groceries', icon:'🛒'},{name:'Rent', icon:'🏠'},
   {name:'Travel', icon:'✈️'},{name:'Fuel', icon:'⛽'},{name:'Shopping', icon:'🛍️'},
   {name:'Entertainment', icon:'🎬'},{name:'Medical', icon:'💊'},{name:'Education', icon:'📚'},
-  {name:'EMI', icon:'🏦'},{name:'Loan', icon:'📄'},{name:'Bills', icon:'🧾'},
+  {name:'EMI', icon:'🏦'},{name:'Loan', icon:'📄'},{name:'Savings', icon:'🐷'},{name:'Bills', icon:'🧾'},
   {name:'Electricity', icon:'💡'},{name:'Internet', icon:'📶'},{name:'Mobile', icon:'📱'},
   {name:'Child', icon:'🧒'},{name:'Books', icon:'📖'},{name:'Personal care', icon:'🧴'},
   {name:'Gifts', icon:'🎁'},{name:'Subscription', icon:'🔁'},{name:'Household', icon:'🧹'},
@@ -1854,7 +1873,7 @@ function renderFrequentCategoryChips(type){
   catSel.onblur = function(){ freqWrap.style.display=''; };
 }
 document.getElementById('f_addCategoryBtn').addEventListener('click', function(){
-  document.getElementById('f_newCategoryRow').style.display = 'flex';
+  document.getElementById('f_newCategoryRow').style.display = 'block';
   document.getElementById('f_addCategoryBtn').style.display = 'none';
   document.getElementById('f_categoryFreq').style.display = 'none';
   document.getElementById('f_newCategoryName').focus();
@@ -1864,6 +1883,7 @@ function closeNewCategoryRow(){
   document.getElementById('f_addCategoryBtn').style.display = '';
   document.getElementById('f_categoryFreq').style.display = '';
   document.getElementById('f_newCategoryName').value = '';
+  fEmoji.reset();
 }
 document.getElementById('f_newCategorySaveBtn').addEventListener('click', function(){
   var name = document.getElementById('f_newCategoryName').value.trim();
@@ -1871,7 +1891,7 @@ document.getElementById('f_newCategorySaveBtn').addEventListener('click', functi
   var type = document.getElementById('txnForm').getAttribute('data-type');
   var isIncome = type==='income';
   var arr = isIncome ? state.incomeCategories : state.expenseCategories;
-  var newCat = { id: uid(), name: name, icon: '•••' };
+  var newCat = { id: uid(), name: name, icon: fEmoji.get() };
   arr.push(newCat);
   saveState();
   populateCategorySelect(type, newCat.id);
@@ -2552,6 +2572,7 @@ function deleteSourceById(id){
 }
 var catManagerType = 'expense';
 function openCatManager(type){
+  catEmoji.reset();
   catManagerType = type;
   document.getElementById('catManagerTitle').textContent = type==='expense' ? 'Expense categories' : 'Income categories';
   renderCatManagerList();
@@ -2566,7 +2587,7 @@ function renderCatManagerList(){
     var row = document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);';
     row.innerHTML = '<span style="font-size:17px;">'+c.icon+'</span>'+
-      '<input value="'+esc(c.name)+'" style="flex:1;border:none;background:none;font-size:14px;padding:6px 0;" />'+
+      '<input value="'+esc(c.name)+'" aria-label="Category name" style="flex:1;border:none;background:none;font-size:14px;padding:6px 0;" />'+
       '<button aria-label="Delete category" style="border:none;background:none;color:var(--danger);font-size:15px;cursor:pointer;padding:6px;">✕</button>';
     var input = row.querySelector('input');
     input.addEventListener('change', function(){
@@ -2600,8 +2621,9 @@ document.getElementById('catAddForm').addEventListener('submit', function(e){
   var name = input.value.trim();
   if (!name) return;
   var arr = catManagerType==='expense' ? state.expenseCategories : state.incomeCategories;
-  arr.push({id:uid(), name:name, icon:'•••'});
+  arr.push({id:uid(), name:name, icon:catEmoji.get()});
   input.value='';
+  catEmoji.reset();
   saveState(); renderCatManagerList(); refreshAll();
 });
 
@@ -2667,6 +2689,7 @@ document.getElementById('importFileInput').addEventListener('change', function(e
     }
     confirmDialog('Restore backup?', 'This replaces all current data with the contents of the backup file.', function(){
       state = Object.assign(defaultState(), parsed);
+      ensureSavingsCategory();
       saveState();
       applyTheme();
       updateIdentity();
@@ -3575,6 +3598,173 @@ document.querySelectorAll('.pw-toggle').forEach(function(btn){
   });
 });
 
+/* ---------------- emoji picker (new categories) ---------------- */
+/* Keyword → icons. A name matching several groups mixes them, first match first. */
+var EMOJI_KEYWORDS = [
+  [['grocer','supermarket','vegetable','veggies','provision','kirana'], ['🛒','🥦','🥕','🍎','🧺','🥚']],
+  [['food','restaurant','hotel food','swiggy','zomato','eat','dinner','lunch','meal','biriyani','biryani'], ['🍔','🍛','🍕','🍱','🍜','🍽️']],
+  [['coffee','tea','chai','cafe','snack','bakery','juice'], ['☕','🫖','🍩','🧁','🥤','🍪']],
+  [['milk','dairy'], ['🥛','🧈','🧀','🐄','🥚','🛒']],
+  [['fish','meat','chicken','beef','mutton','egg'], ['🐟','🍗','🥩','🥚','🦐','🛒']],
+  [['rent','house','home','flat','apartment'], ['🏠','🏡','🏢','🔑','🛋️','🧾']],
+  [['electric','kseb','power','current'], ['💡','🔌','⚡','🧾','🏠','🔋']],
+  [['water'], ['💧','🚰','🧾','🏠','🪣','🚿']],
+  [['gas','lpg','cylinder'], ['🔥','🧯','🍳','🧾','🏠','🚚']],
+  [['internet','wifi','broadband','fiber','fibre'], ['📶','🌐','💻','📡','🧾','📱']],
+  [['mobile','phone','recharge','prepaid','postpaid','sim'], ['📱','📶','☎️','🔋','🧾','💬']],
+  [['subscription','netflix','prime','hotstar','ott','spotify','youtube'], ['📺','🎬','🔁','🍿','🎵','💳']],
+  [['bill'], ['🧾','💡','📶','💧','📱','🔥']],
+  [['fuel','petrol','diesel','cng'], ['⛽','🚗','🛵','🛢️','🚙','🧾']],
+  [['car','vehicle','service','tyre','parking','toll'], ['🚗','🔧','🛞','🅿️','🚙','⛽']],
+  [['bike','scooter','scooty','two wheeler'], ['🛵','🏍️','⛽','🔧','🪖','🛞']],
+  [['auto','taxi','cab','uber','ola','rapido'], ['🛺','🚕','🚖','📍','🚗','🧾']],
+  [['bus','train','metro','travel','commute','ticket'], ['🚌','🚆','🚇','🎫','🧳','🗺️']],
+  [['trip','holiday','vacation','tour','flight','visa'], ['✈️','🌴','🧳','🏖️','🏨','🗺️']],
+  [['shop','amazon','flipkart','myntra','online'], ['🛍️','📦','🛒','💳','🏷️','🎁']],
+  [['cloth','dress','saree','shirt','fashion'], ['👕','👗','🥻','👖','🧥','🛍️']],
+  [['shoe','footwear','chappal','sandal'], ['👟','👠','🥿','👞','🩴','🛍️']],
+  [['salon','haircut','hair','parlour','parlor','beauty','makeup','spa'], ['💇','💄','💅','🧴','🪞','💆']],
+  [['personal care','toiletries','cosmetic','skin'], ['🧴','🧼','🪥','💄','🪒','🧻']],
+  [['medic','pharmacy','pharma','tablet'], ['💊','🩺','🏥','🧪','🩹','💉']],
+  [['doctor','hospital','clinic','health','dental','dentist','checkup','lab'], ['🏥','🩺','💊','🦷','🧪','🚑']],
+  [['insurance','lic','policy','premium'], ['🛡️','📄','🏥','🚗','🏠','💳']],
+  [['baby','diaper','kid','kids','child','son','daughter'], ['🧒','👶','🍼','🧸','🎒','🧷']],
+  [['toy','game'], ['🧸','🎮','🪀','🎲','🧩','🚂']],
+  [['school','tuition','college','class','course','exam','study','education'], ['🎓','🏫','📚','✏️','🎒','📝']],
+  [['book','stationery','pen','notebook'], ['📚','📖','✏️','📒','🖊️','📝']],
+  [['gym','fitness','workout','yoga'], ['🏋️','💪','🧘','🏃','🚴','🥗']],
+  [['sport','cricket','football','badminton','swim'], ['⚽','🏏','🏸','🏊','🏆','👟']],
+  [['movie','cinema','film','theatre','theater','entertain','concert'], ['🎬','🍿','🎟️','🎭','🎵','📺']],
+  [['music','guitar','piano','song'], ['🎵','🎸','🎹','🎧','🎤','🎼']],
+  [['gift','present','birthday'], ['🎁','🎂','🎉','🎈','💝','🛍️']],
+  [['wedding','marriage','function','party','celebration','festival','onam','christmas','diwali','eid'], ['🎉','💍','🎊','🪔','🎄','🎁']],
+  [['church','tithe','offering','temple','mosque','prayer','donation','charity'], ['🙏','⛪','🕯️','🤝','💝','🕊️']],
+  [['pet','dog','cat','vet'], ['🐶','🐱','🦴','🐾','🩺','🐟']],
+  [['clean','maid','household','laundry','detergent','soap'], ['🧹','🧺','🧼','🧽','🫧','🏠']],
+  [['repair','maintenance','plumb','carpenter','electrician','tools'], ['🛠️','🔧','🔨','🪛','🚰','🔌']],
+  [['furniture','appliance','electronics','gadget','laptop','computer'], ['🛋️','🔌','💻','📺','🧊','🖥️']],
+  [['saving','sip','mutual','invest','stock','share','rd','fd','deposit','ppf','nps'], ['🐷','💰','📈','🏦','🪙','💹']],
+  [['chit','chitty','kuri'], ['🤝','💰','🏦','🪙','📒','🐷']],
+  [['gold','jewel','jewellery','jewelry'], ['🪙','💍','📿','💎','👑','🏦']],
+  [['emi','loan','debt','repay','credit'], ['🏦','📄','💳','🧾','📆','💰']],
+  [['card'], ['💳','🏦','🧾','💰','📆','🛍️']],
+  [['tax','gst','tds'], ['🧾','🏛️','📄','💰','🧮','📆']],
+  [['family','parent','amma','appa','mom','dad','mother','father'], ['👪','❤️','🏠','🤝','🎁','👵']],
+  [['salary','wage','income','stipend','payslip'], ['💼','💰','🏦','💵','📈','🧾']],
+  [['bonus','incentive','commission'], ['🎉','💰','💵','📈','🏆','💼']],
+  [['freelance','side','project','client','consult'], ['💻','🧑‍💻','💼','🤝','📈','💰']],
+  [['refund','return','cashback','reimburse'], ['↩️','💸','💳','🧾','💰','🔁']],
+  [['interest','dividend','profit'], ['📈','🏦','💹','🪙','💰','🐷']],
+  [['book sale','royalty','novel','author'], ['📚','✍️','📖','💰','📦','🖊️']]
+];
+var EMOJI_POPULAR = ['🛒','🍔','🏠','🚗','💊','🐷'];
+function suggestEmojis(name){
+  var q = String(name||'').toLowerCase().trim();
+  if (!q) return { list: EMOJI_POPULAR.slice(), matched:false };
+  var out = [], words = q.split(/[^a-z0-9]+/).filter(Boolean);
+  /* a keyword matches the start of a word; short ones (≤3 letters) must be the whole word,
+     so "rd" doesn't match "card" and "tea" doesn't match "teacher" */
+  /* matched groups, ordered by where their word appears in the name */
+  function pos(k){
+    if (k.indexOf(' ') > -1) return q.indexOf(k);
+    for (var i=0; i<words.length; i++){ var w = words[i]; if (k.length <= 3 ? w === k : w.indexOf(k) === 0) return q.indexOf(w); }
+    return -1;
+  }
+  var groups = [];
+  EMOJI_KEYWORDS.forEach(function(g){
+    var at = Math.min.apply(null, g[0].map(pos).filter(function(x){ return x > -1; }).concat([Infinity]));
+    if (at < Infinity) groups.push({ at:at, list:g[1] });
+  });
+  groups.sort(function(a, b){ return a.at - b.at; });
+  /* take one icon from each group in turn, so "Kids school" shows both kinds */
+  for (var r=0; r<6; r++) groups.forEach(function(g){ var e = g.list[r]; if (e && out.indexOf(e) < 0) out.push(e); });
+  var matched = out.length > 0;
+  EMOJI_POPULAR.forEach(function(e){ if (out.length < 6 && out.indexOf(e) < 0) out.push(e); });
+  return { list: out.slice(0, 6), matched: matched };
+}
+function firstGrapheme(v){
+  v = String(v||'').trim(); if (!v) return '';
+  try { return new Intl.Segmenter(undefined, {granularity:'grapheme'}).segment(v)[Symbol.iterator]().next().value.segment; }
+  catch(e){ return Array.from(v)[0]; }
+}
+var KB_SVG = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 15h10"/></svg>';
+var emoSeq = 0;
+/* inputId: the small icon field; sugId: where the row goes; nameId: the category name field */
+function makeEmojiPicker(inputId, sugId, nameId){
+  var input = document.getElementById(inputId), sug = document.getElementById(sugId), nameEl = document.getElementById(nameId);
+  var labelId = 'emoSugL' + (++emoSeq);
+  var value = '', manual = false, list = [];
+  sug.innerHTML = '<div class="emo-sug-label" id="'+labelId+'"></div><div class="emo-row" role="radiogroup" aria-labelledby="'+labelId+'"></div>';
+  var labelEl = sug.firstChild, row = sug.lastChild;
+
+  function setValue(v, byUser){
+    value = v || '';
+    if (byUser) manual = !!value;
+    input.value = value;
+    input.classList.toggle('has-icon', !!value);
+    paintChecks();
+  }
+  function paintChecks(){
+    var tiles = row.querySelectorAll('[role=radio]'), any = false;
+    tiles.forEach(function(t){ var on = t.getAttribute('data-e')===value; t.setAttribute('aria-checked', on?'true':'false'); if (on) any = true; });
+    /* roving tabindex: one stop in the Tab order for the whole group */
+    tiles.forEach(function(t, i){ t.tabIndex = (t.getAttribute('aria-checked')==='true' || (!any && i===0)) ? 0 : -1; });
+  }
+  function render(){
+    var name = nameEl.value.trim(), r = suggestEmojis(name);
+    list = r.list;
+    labelEl.textContent = r.matched ? 'Suggested for “'+name+'”' : 'Popular icons';
+    row.innerHTML = list.map(function(e){ return '<button type="button" class="emo-tile" role="radio" aria-checked="false" data-e="'+esc(e)+'">'+e+'</button>'; }).join('') +
+      '<button type="button" class="emo-tile emo-kb" data-kb="1" aria-label="Type your own emoji">'+KB_SVG+'</button>';
+    /* until the person picks one themselves, follow the best match */
+    if (!manual) setValue(r.matched ? list[0] : '', false); else paintChecks();
+  }
+  row.addEventListener('click', function(e){
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.getAttribute('data-kb')){ input.focus(); input.select(); return; }
+    setValue(t.getAttribute('data-e'), true);
+  });
+  row.addEventListener('keydown', function(e){
+    var t = e.target.closest('[role=radio]'); if (!t) return;
+    var tiles = Array.prototype.slice.call(row.querySelectorAll('[role=radio]')), i = tiles.indexOf(t), n = tiles.length;
+    var k = e.key, to = -1;
+    if (k==='ArrowRight' || k==='ArrowDown') to = (i+1)%n;
+    else if (k==='ArrowLeft' || k==='ArrowUp') to = (i-1+n)%n;
+    else if (k==='Home') to = 0; else if (k==='End') to = n-1;
+    if (to < 0) return;
+    e.preventDefault();
+    setValue(tiles[to].getAttribute('data-e'), true);
+    tiles[to].focus();
+  });
+  input.addEventListener('focus', function(){ input.select(); });
+  input.addEventListener('input', function(){
+    var g = firstGrapheme(input.value);
+    if (!g){ manual = false; value = ''; input.classList.remove('has-icon'); render(); return; }
+    setValue(g, true);
+  });
+  nameEl.addEventListener('input', render);
+  render();
+  return {
+    get: function(){ return value || '•••'; },
+    reset: function(){ manual = false; value = ''; input.value = ''; input.classList.remove('has-icon'); render(); }
+  };
+}
+var fEmoji = makeEmojiPicker('f_emoInput', 'f_emoSug', 'f_newCategoryName');
+var catEmoji = makeEmojiPicker('cat_emoInput', 'cat_emoSug', 'catNewName');
+
+/* Adds the Savings expense category to existing data once. Deleting it later keeps it deleted. */
+function ensureSavingsCategory(){
+  if (!state || state.savingsCatAdded) return;
+  var cats = state.expenseCategories || (state.expenseCategories = []);
+  if (!cats.some(function(c){ return String(c.name).trim().toLowerCase()==='savings'; })){
+    var cat = { id: uid(), name:'Savings', icon:'🐷' };
+    var oi = cats.findIndex(function(c){ return c.name==='Other'; });
+    if (oi > -1) cats.splice(oi, 0, cat); else cats.push(cat);
+  }
+  state.savingsCatAdded = true;
+  saveState();
+}
+
 /* ---------------- misc ---------------- */
 function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g, function(c){
@@ -3716,6 +3906,7 @@ function applyCloudState(s){
   state = Object.assign(defaultState(), s);
   if (!state.profile) state.profile = { name:'', photo:null };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+  ensureSavingsCategory();
   runAutoPayments();
   applyTheme(); updateIdentity(); refreshAll(); setupHomeScreenManifest();
   document.getElementById('onboarding').style.display = state.onboarded ? 'none' : 'flex';
@@ -4005,6 +4196,7 @@ function setupHomeScreenManifest(){
 /* ---------------- init ---------------- */
 state = loadState();
 ensureCashAccount();
+ensureSavingsCategory();
 runAutoPayments();
 applyTheme();
 updateIdentity();
